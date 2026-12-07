@@ -147,7 +147,7 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
         if width <= 0 or height <= 0:
             raise invalid_request("size width and height must be positive integers.", param="size")
 
-        response_format = str(payload.get("response_format") or "b64_json")
+        response_format = payload.get("response_format", "b64_json")
         if response_format != "b64_json":
             raise invalid_request("response_format only supports b64_json.", param="response_format")
 

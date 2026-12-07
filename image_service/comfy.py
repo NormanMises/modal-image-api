@@ -61,6 +61,7 @@ class ComfyClient:
         client_id = uuid.uuid4().hex
         with closing(websocket.create_connection(f"ws://127.0.0.1:8188/ws?clientId={client_id}")) as socket:
             prompt_id = self.request("/prompt", {"prompt": workflow, "client_id": client_id})["prompt_id"]
+            execution_error = None
             while True:
                 message = socket.recv()
                 if isinstance(message, bytes):
@@ -73,11 +74,22 @@ class ComfyClient:
                     log_timing("comfy_queue", started, prompt_id=prompt_id)
                     execution_started = time.perf_counter()
                 if event["type"] in {"execution_error", "execution_interrupted"}:
-                    raise RuntimeError(json.dumps(data))
+                    # ComfyUI records history before sending the final executing event.
+                    execution_error = RuntimeError(json.dumps(data))
                 if event["type"] == "executing" and data["node"] is None:
                     break
 
-        log_timing("comfy_execution", execution_started, prompt_id=prompt_id)
+        try:
+            if execution_error is not None:
+                raise execution_error
+            log_timing("comfy_execution", execution_started, prompt_id=prompt_id)
+            return self.read_images(prompt_id)
+        finally:
+            started = time.perf_counter()
+            self.request("/history", {"delete": [prompt_id]})
+            log_timing("comfy_cleanup", started, prompt_id=prompt_id)
+
+    def read_images(self, prompt_id: str) -> list[str]:
         started = time.perf_counter()
         history = self.request(f"/history/{prompt_id}")[prompt_id]
         log_timing("comfy_history", started, prompt_id=prompt_id)
@@ -92,7 +104,4 @@ class ComfyClient:
                 images.append(base64.b64encode(png).decode("ascii"))
                 path.unlink()
         log_timing("image_read_encode", started, prompt_id=prompt_id, image_bytes=image_bytes, images=len(images))
-        started = time.perf_counter()
-        self.request("/history", {"delete": [prompt_id]})
-        log_timing("comfy_cleanup", started, prompt_id=prompt_id)
         return images
