@@ -15,6 +15,7 @@ from .config import (
     CFG,
     ENABLE_PROMPT_ENHANCER,
     MODEL_FILES,
+    PROMPT_ENHANCER_FILE,
     SAMPLER,
     SCHEDULER,
     STEPS,
@@ -128,7 +129,7 @@ def load_workflow() -> dict:
         "23:16": {
             "class_type": "CLIPLoader",
             "inputs": {
-                "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+                "clip_name": Path(PROMPT_ENHANCER_FILE).name,
                 "type": "minimax",
                 "device": "default",
             },
