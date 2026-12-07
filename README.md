@@ -9,10 +9,11 @@ Each model has its own GPU container and inference dependencies. All models shar
 
 | API model ID | Model | Runtime |
 | --- | --- | --- |
+| `minimax-h3-image` | [MiniMax H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | Native ComfyUI workflow |
 | `z-image-turbo` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Native PyTorch |
 | `kook-moss-guanlan` | [KOOK Guanlan](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI, MOSS-Image-SFT + Guanlan LoRA |
 
-Both models use L40S GPUs. Each request generates one PNG and returns it as Base64 JSON.
+All three models use L40S GPUs. Each request generates one PNG and returns it as Base64 JSON.
 For MOSS, `size` sets the aspect ratio. The service calculates generation dimensions near 1.5MP and rounds both dimensions up to multiples of 16, so the image has at least 1,500,000 pixels.
 For example, `1080x1920` produces `928x1648`. Alignment may slightly change the aspect ratio. The service returns the native image without cropping or resizing it afterward.
 
@@ -41,7 +42,7 @@ Use Python 3.12 and a Modal account with GPU access. Run these commands from the
    modal deploy images_app.py
    ```
 
-Add `/v1` to the URL printed by Modal to get your API base URL.
+Append `/v1` to the `images_http` Server URL in the deployment output. To look it up later, run `modal server info images-api/images_http`.
 The shared HTTP server scales to zero when idle. A request can receive HTTP 503 while it starts. Retry with backoff.
 The first GPU container downloads its model weights. Later containers reuse the cached files.
 
@@ -83,7 +84,7 @@ The image is in `data[0].b64_json`. Successful generation responses include an `
 | --- | --- | --- |
 | `model` | Yes | Use an ID returned by `/v1/models`. |
 | `prompt` | Yes | A non-empty text prompt. |
-| `size` | No | `WIDTHxHEIGHT`, with positive integers. Defaults to `1024x1024`. MOSS converts this to its generation dimensions as described above. Z-Image passes it to the native inference code. |
+| `size` | No | `WIDTHxHEIGHT`, with positive integers. Defaults to `1024x1024`. MOSS converts this to its generation dimensions as described above. Z-Image passes it to native inference. MiniMax passes the requested dimensions directly to its conditioning node. |
 | `response_format` | No | Only `b64_json` is supported. |
 
 Each request generates one image. The API does not expose `n`, `steps`, `quality`, or `seed` controls.
@@ -168,6 +169,13 @@ Workflow wiring and size conversion are in [workflow.py](image_service/models/gu
 </details>
 
 <details>
+<summary>MiniMax H3-Image settings</summary>
+
+The workflow uses an INT8 diffusion model and Qwen3-VL 32B INT8 text encoder with an FP16 VAE. It runs 6 Euler steps with the `simple` scheduler, CFG `1.0`, and a random seed per request. Prompt enhancement is disabled. The Qwen3.5-9B enhancement weights are downloaded for workflow validation. See the [pinned weights and template](image_service/models/minimax_h3/config.py) and [workflow](image_service/models/minimax_h3/workflow.py).
+
+</details>
+
+<details>
 <summary>Z-Image-Turbo settings</summary>
 
 Z-Image uses its native PyTorch inference code, with BF16 weights, 8 steps, guidance `0.0`, and `_native_flash` attention by default. Compilation is disabled.
@@ -194,11 +202,12 @@ image_service/
   timing.py                    Request IDs and structured timing logs
   comfy.py                     Internal ComfyUI process and workflow execution
   models/
+    minimax_h3/                Model config, deployment, backend, and native ComfyUI workflow
     z_image/                   Model config, deployment, and backend
     guanlan/                   Model config, deployment, backend, LoRA, and workflow
 ```
 
-The CPU API does not import inference frameworks. GPU containers initialize their backends at startup. Z-Image loads its weights directly; Guanlan starts ComfyUI, whose workflow nodes load the models on demand.
+The CPU API does not import inference frameworks. GPU containers initialize their backends at startup. Z-Image loads its weights directly; Guanlan and MiniMax start ComfyUI, whose workflow nodes load the models on demand.
 
 To add a model:
 
@@ -217,9 +226,11 @@ Edit a model's `config.py` for its settings and `deployment.py` for its dependen
 
 All weights share the `image-model-cache` Modal Volume, mounted at `/cache`. Each model uses `/cache/<model_id>`. Weights stay in the Volume rather than the container image.
 
+One shared CPU Server handles concurrent requests without a configured per-container request limit. It awaits each GPU call independently and returns each result to its caller as soon as it is ready.
+
 Each model scales to at most one GPU container and processes one generation at a time. Additional requests for the same model queue, while different models can generate in parallel.
 
-The API and MOSS images use Python 3.12; Z-Image uses Python 3.13. Local Python runs the CLI, not GPU inference.
+The API, MiniMax, and MOSS images use Python 3.12; Z-Image uses Python 3.13. Local Python runs the CLI, not GPU inference.
 ComfyUI listens on `127.0.0.1:8188` inside the container. The backend reads PNG files directly, then deletes those files and the completed workflow history before returning the result.
 
 </details>

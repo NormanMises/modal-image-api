@@ -9,10 +9,11 @@
 
 | API 模型 ID | 模型 | 运行方式 |
 | --- | --- | --- |
+| `minimax-h3-image` | [MiniMax H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | ComfyUI 原生工作流 |
 | `z-image-turbo` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | 原生 PyTorch |
 | `kook-moss-guanlan` | [KOOK 观澜](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI，MOSS-Image-SFT + 观澜 LoRA |
 
-两个模型都使用 L40S。每次请求生成一张 PNG，以 Base64 JSON 返回。
+三个模型都使用 L40S。每次请求生成一张 PNG，以 Base64 JSON 返回。
 MOSS 的 `size` 用于指定宽高比。服务先按比例换算到 150 万像素，再将宽高向上对齐到 16 的倍数，确保至少 1.5MP。
 例如，`1080x1920` 会生成 `928x1648`。对齐可能使比例有轻微偏差，生成后不裁切、不缩放。
 
@@ -41,7 +42,7 @@ MOSS 的 `size` 用于指定宽高比。服务先按比例换算到 150 万像�
    modal deploy images_app.py
    ```
 
-在 Modal 输出的应用地址后加 `/v1`，就是 API Base URL。
+在部署输出中找到 `images_http` 的 Server 地址，末尾加上 `/v1` 即为 API Base URL。部署后可用 `modal server info images-api/images_http` 再次查看地址。
 共享 HTTP 入口空闲时可缩到零。冷启动期间请求可能收到 HTTP 503，请在客户端退避重试。
 GPU 容器首次启动时下载对应模型的权重，后续容器复用缓存。
 
@@ -84,7 +85,7 @@ curl "$BASE_URL/images/generations" \
 | --- | --- | --- |
 | `model` | 是 | 使用 `/v1/models` 返回的模型 ID。 |
 | `prompt` | 是 | 非空文本提示词。 |
-| `size` | 否 | `WIDTHxHEIGHT`，宽高为正整数，默认 `1024x1024`。MOSS 按前述规则换算生成尺寸，Z-Image 将尺寸传给原生推理代码。 |
+| `size` | 否 | `WIDTHxHEIGHT`，宽高为正整数，默认 `1024x1024`。MOSS 按前述规则换算生成尺寸，Z-Image 将尺寸传给原生推理代码，MiniMax 将请求的宽高直接传给条件编码节点。 |
 | `response_format` | 否 | 只支持 `b64_json`。 |
 
 每次请求生成一张图片。API 不提供 `n`、`steps`、`quality` 或 `seed` 控制项。
@@ -170,6 +171,13 @@ ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/mode
 </details>
 
 <details>
+<summary>MiniMax H3-Image 参数</summary>
+
+工作流使用 INT8 量化的扩散模型和 Qwen3-VL 32B 文本编码器，搭配 FP16 VAE。采样采用 Euler、`simple` 调度器、6 步和 CFG `1.0`，每个请求使用随机种子。提示词增强默认关闭。工作流校验仍需要下载用于增强的 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3/config.py) · [工作流实现](image_service/models/minimax_h3/workflow.py)
+
+</details>
+
+<details>
 <summary>Z-Image-Turbo 参数</summary>
 
 Z-Image 使用原生 PyTorch 推理代码，权重精度为 BF16，采样 8 步，guidance 为 `0.0`，默认 attention 为 `_native_flash`，关闭编译。
@@ -196,11 +204,12 @@ image_service/
   timing.py                    请求 ID 和分阶段计时日志
   comfy.py                     内部 ComfyUI 进程和工作流执行
   models/
+    minimax_h3/                模型配置、部署、推理后端和 ComfyUI 原生工作流
     z_image/                   模型配置、部署和推理后端
     guanlan/                   模型配置、部署、推理后端、LoRA 和工作流
 ```
 
-CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 直接加载权重，观澜先启动 ComfyUI，再由工作流节点按需加载模型。
+CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 直接加载权重，观澜和 MiniMax 先启动 ComfyUI，再由工作流节点按需加载模型。
 
 新增模型的步骤：
 
@@ -219,9 +228,11 @@ CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 
 
 权重共用 `image-model-cache` Modal Volume，挂载到 `/cache`。各模型使用 `/cache/<model_id>`。权重保存在 Volume 中，不打包进容器镜像。
 
+三个模型共用一个 CPU 入口。入口没有配置单容器请求数上限，可以同时等待多个 GPU 调用。哪个请求先完成，就先向对应客户端返回图片。
+
 每个模型最多启动一个 GPU 容器，每次生成一张图。同一模型的额外请求排队等待，不同模型可以并行生成。
 
-API 和 MOSS 镜像使用 Python 3.12，Z-Image 使用 Python 3.13。本地 Python 只运行 CLI，不执行 GPU 推理。
+API、MiniMax 和 MOSS 镜像使用 Python 3.12，Z-Image 使用 Python 3.13。本地 Python 只运行 CLI，不执行 GPU 推理。
 ComfyUI 在容器内监听 `127.0.0.1:8188`。后端直接读取 PNG 文件，并在返回结果前删除生成文件和该工作流的执行历史。
 
 </details>
