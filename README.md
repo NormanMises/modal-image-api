@@ -42,6 +42,7 @@ Use Python 3.12 and a Modal account with GPU access. Run these commands from the
    ```
 
 Add `/v1` to the URL printed by Modal to get your API base URL.
+The shared HTTP server scales to zero when idle. A request can receive HTTP 503 while it starts. Retry with backoff.
 The first GPU container downloads its model weights. Later containers reuse the cached files.
 
 ## Generate an image

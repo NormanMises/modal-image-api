@@ -16,9 +16,25 @@ api_image = with_source(
 )
 
 
-@app.function(image=api_image, secrets=[modal.Secret.from_name(API_SECRET_NAME)])
-@modal.asgi_app()
-def fastapi_app():
-    from image_service.api import create_images_app
+@app.server(
+    name="images_http", image=api_image, secrets=[modal.Secret.from_name(API_SECRET_NAME)],
+    min_containers=0, unauthenticated=True,
+)
+class ImagesServer:
+    @modal.enter()
+    def start(self):
+        from threading import Thread
 
-    return create_images_app(registry)
+        import uvicorn
+
+        from image_service.api import create_images_app
+
+        config = uvicorn.Config(create_images_app(registry), host="0.0.0.0", port=8000)
+        self.server = uvicorn.Server(config)
+        self.thread = Thread(target=self.server.run, daemon=True)
+        self.thread.start()
+
+    @modal.exit()
+    def stop(self):
+        self.server.should_exit = True
+        self.thread.join()
