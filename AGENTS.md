@@ -26,6 +26,7 @@
 - Mac 命令：`.venv/bin/python` 和 `.venv/bin/modal`。
 - 语法检查：`.venv/bin/python -m compileall -q images_app.py image_service`
 - 部署：`.venv/bin/modal deploy images_app.py`
+- 每次修改代码后，完成本地验证，提交并推送到 Git 远端，再部署到 Modal 并验证线上结果。
 - 保持 App `images-api`、HTTP Server `images_http` 以及现有模型容器类名稳定。
 - 每个模型设置 `max_containers=1`，每个 GPU 容器一次处理一个生成请求。同一模型的请求排队，不同模型可并行。
 - 运行参数使用 Modal 和依赖库默认值，不额外覆盖 memory、timeout、scaledown_window、分词并行或下载性能参数。仅配置模型镜像、GPU、容器数量上限、缓存挂载及必要的 HF_HOME。

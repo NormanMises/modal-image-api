@@ -7,6 +7,7 @@ from time import perf_counter
 import modal
 
 from .contracts import ImageBackend, ModelInfo
+from .gpu_memory import GpuMemorySampler
 from .registry import ModelEndpoint, ModelRegistry
 from .storage import model_cache
 from .timing import log_timing, request_id
@@ -40,11 +41,16 @@ class ModelWorker(ABC):
     @modal.method()
     def generate(self, prompt: str, width: int, height: int, trace_id: str) -> list[str]:
         token = request_id.set(trace_id)
+        memory = GpuMemorySampler()
         started = perf_counter()
         try:
-            return self.backend.generate(prompt, width, height)
+            with memory:
+                return self.backend.generate(prompt, width, height)
         finally:
-            log_timing("worker_generate", started, cache_dir=self.cache_dir, width=width, height=height)
+            log_timing(
+                "worker_generate", started, cache_dir=self.cache_dir,
+                width=width, height=height, **memory.fields(),
+            )
             request_id.reset(token)
 
 
