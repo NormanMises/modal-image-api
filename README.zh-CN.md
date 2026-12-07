@@ -217,7 +217,7 @@ CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 
 
 权重共用 `image-model-cache` Modal Volume，挂载到 `/cache`。各模型使用 `/cache/<model_id>`。权重保存在 Volume 中，不打包进容器镜像。
 
-每个 GPU 容器同时处理一次生成，Modal 通过增加容器处理并行请求。除镜像、GPU、缓存挂载和 `HF_HOME` 外，资源与空闲缩容配置使用 Modal 默认值。
+每个模型最多启动一个 GPU 容器，每次生成一张图。同一模型的额外请求排队等待，不同模型可以并行生成。
 
 API 和 MOSS 镜像使用 Python 3.12，Z-Image 使用 Python 3.13。本地 Python 只运行 CLI，不执行 GPU 推理。
 ComfyUI 在容器内监听 `127.0.0.1:8188`。后端直接读取 PNG 文件，并在返回结果前删除生成文件和该工作流的执行历史。

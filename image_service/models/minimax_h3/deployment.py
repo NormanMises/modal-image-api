@@ -27,7 +27,7 @@ image = with_source(
 )
 
 
-@app.cls(image=image, gpu="L40S", volumes={CACHE_ROOT: model_cache})
+@app.cls(image=image, gpu="L40S", volumes={CACHE_ROOT: model_cache}, max_containers=1)
 class MinimaxH3Image(ModelWorker):
     cache_dir = CACHE_DIR
 

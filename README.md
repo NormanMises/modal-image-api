@@ -216,7 +216,7 @@ Edit a model's `config.py` for its settings and `deployment.py` for its dependen
 
 All weights share the `image-model-cache` Modal Volume, mounted at `/cache`. Each model uses `/cache/<model_id>`. Weights stay in the Volume rather than the container image.
 
-Each GPU container handles one generation at a time. Modal starts more containers for parallel requests. Resource and idle scaling settings use Modal defaults apart from the configured image, GPU, cache mount, and `HF_HOME`.
+Each model scales to at most one GPU container and processes one generation at a time. Additional requests for the same model queue, while different models can generate in parallel.
 
 The API and MOSS images use Python 3.12; Z-Image uses Python 3.13. Local Python runs the CLI, not GPU inference.
 ComfyUI listens on `127.0.0.1:8188` inside the container. The backend reads PNG files directly, then deletes those files and the completed workflow history before returning the result.
