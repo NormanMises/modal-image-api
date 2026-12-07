@@ -50,7 +50,8 @@ GPU 容器首次启动时下载对应模型的权重，后续容器复用缓存�
 设置部署地址和密钥。
 
 ```bash
-export BASE_URL="https://your-modal-app.modal.run/v1"
+# 将示例域名替换为部署时 Modal 输出的域名。
+export BASE_URL="https://your-server.example/v1"
 export API_KEY="your-api-key"
 ```
 

@@ -47,10 +47,10 @@ The first GPU container downloads its model weights. Later containers reuse the 
 
 ## Generate an image
 
-Set your deployment URL and key.
+Replace the example host with the one printed by Modal when you deploy.
 
 ```bash
-export BASE_URL="https://your-modal-app.modal.run/v1"
+export BASE_URL="https://your-server.example/v1"
 export API_KEY="your-api-key"
 ```
 
