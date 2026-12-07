@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-在 [Modal](https://modal.com/) 上部署图像生成模型，提供兼容 OpenAI Images API 的接口。
+这个 API 在 [Modal](https://modal.com/) 上运行三个图像模型，兼容 OpenAI Images 接口。
 每个模型使用独立的 GPU 容器和推理依赖，共用一个 API 和一个权重缓存 Volume。
 
 ## 支持的模型
@@ -14,7 +14,7 @@
 | `kook-moss-guanlan` | [KOOK 观澜](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI，MOSS-Image-SFT + 观澜 LoRA |
 
 三个模型都使用 L40S。每次请求生成一张 PNG，以 Base64 JSON 返回。
-MOSS 的 `size` 用于指定宽高比。服务先按比例换算到 150 万像素，再将宽高向上对齐到 16 的倍数，确保至少 1.5MP。
+观澜按 `size` 的宽高比换算到 150 万像素，再将宽高分别向上取整到 16 的倍数。
 例如，`1080x1920` 会生成 `928x1648`。对齐可能使比例有轻微偏差，生成后不裁切、不缩放。
 
 ## 部署
@@ -43,7 +43,7 @@ MOSS 的 `size` 用于指定宽高比。服务先按比例换算到 150 万像�
    ```
 
 在部署输出中找到 `images_http` 的 Server 地址，末尾加上 `/v1` 即为 API Base URL。部署后可用 `modal server info images-api/images_http` 再次查看地址。
-共享 HTTP 入口空闲时可缩到零。冷启动期间请求可能收到 HTTP 503，请在客户端退避重试。
+共享 HTTP 入口空闲时会缩到零。冷启动期间如果收到 HTTP 503，请逐次延长间隔后重试。
 GPU 容器首次启动时下载对应模型的权重，后续容器复用缓存。
 
 ## 生成图片
@@ -76,7 +76,7 @@ curl "$BASE_URL/images/generations" \
   }'
 ```
 
-图片位于返回值的 `data[0].b64_json`。生成成功时，响应头还包含 `x-request-id`，可用它查找对应日志。
+从 `data[0].b64_json` 读取图片。生成成功后，可以用响应头里的 `x-request-id` 查找这次请求的日志。
 
 <details>
 <summary>请求字段、返回值和错误格式</summary>
@@ -142,7 +142,7 @@ Path("image.png").write_bytes(base64.b64decode(result.data[0].b64_json))
 
 ## 模型设置
 
-采样参数在各模型的代码中配置。客户端通过 API 选择模型、提示词和宽高比。
+各模型分别设置采样参数。客户端传入 `model` 和 `prompt`，也可以通过 `size` 指定尺寸。
 
 <details>
 <summary>MOSS 观澜的权重和工作流参数</summary>
@@ -173,7 +173,9 @@ ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/mode
 <details>
 <summary>MiniMax H3-Image 参数</summary>
 
-工作流使用 INT8 量化的扩散模型和 Qwen3-VL 32B 文本编码器，搭配 FP16 VAE。采样采用 Euler、`simple` 调度器、6 步和 CFG `1.0`，每个请求使用随机种子。提示词增强默认关闭。工作流校验仍需要下载用于增强的 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3/config.py) · [工作流实现](image_service/models/minimax_h3/workflow.py)
+MiniMax 使用 INT8 扩散模型、INT8 Qwen3-VL 32B 文本编码器和 FP16 VAE。每次请求使用随机种子，以 Euler 采样 6 步，调度器为 `simple`，CFG 为 `1.0`。
+
+提示词增强默认关闭。ComfyUI 校验工作流时仍需要 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3/config.py) · [工作流实现](image_service/models/minimax_h3/workflow.py)
 
 </details>
 
@@ -226,13 +228,13 @@ CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 
 <details>
 <summary>权重缓存、并行和运行环境</summary>
 
-权重共用 `image-model-cache` Modal Volume，挂载到 `/cache`。各模型使用 `/cache/<model_id>`。权重保存在 Volume 中，不打包进容器镜像。
+GPU 容器将 `image-model-cache` Volume 挂载到 `/cache`。各模型把权重存放在 `/cache/<model_id>`，构建镜像时无需打包权重。
 
-三个模型共用一个 CPU 入口。入口没有配置单容器请求数上限，可以同时等待多个 GPU 调用。哪个请求先完成，就先向对应客户端返回图片。
+三个模型共用一个 CPU 入口，入口未设置单容器并发请求数上限。每次 GPU 调用完成后，入口就把图片返回给对应的客户端。
 
-每个模型最多启动一个 GPU 容器，每次生成一张图。同一模型的额外请求排队等待，不同模型可以并行生成。
+每个模型最多运行一个 GPU 容器。生成期间，发给同一模型的请求排队，其他模型可以同时生成。
 
-API、MiniMax 和 MOSS 镜像使用 Python 3.12，Z-Image 使用 Python 3.13。本地 Python 只运行 CLI，不执行 GPU 推理。
+API、MiniMax 和观澜的容器使用 Python 3.12，Z-Image 使用 Python 3.13。本地 Python 用于运行部署命令。
 ComfyUI 在容器内监听 `127.0.0.1:8188`。后端直接读取 PNG 文件，并在返回结果前删除生成文件和该工作流的执行历史。
 
 </details>
@@ -247,7 +249,7 @@ modal app logs images-api
 分阶段日志包含 `event: "image_timing"`、阶段名 `stage` 和耗时 `seconds`。生成日志通过 `request_id` 关联 API 与 GPU 容器，容器启动日志没有请求 ID。
 
 日志记录后端加载、缓存提交、容器内生成、API 远程调用和响应序列化的耗时。MOSS 还记录权重准备、ComfyUI 启动、工作流准备与排队、执行、图片读取编码和清理耗时。工作流准备日志包含对齐后的实际宽高。
-API 处理耗时不包含响应传到客户端的时间，各阶段有包含关系，不能将所有耗时相加。
+API 计时在响应传给客户端前结束。部分阶段的耗时已包含在其他阶段内，直接相加会重复计算。
 
 将 `API_KEY` 保存在 `image-api-auth` Modal Secret 中，不要将凭据提交到 Git，泄露后及时轮换。当前 CORS 允许所有来源，浏览器客户端应通过持有密钥的服务端调用。
 

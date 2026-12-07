@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-Deploy image generation models on [Modal](https://modal.com/) with an OpenAI-compatible Images API.
+This API runs three image models on [Modal](https://modal.com/) and accepts OpenAI Images requests.
 Each model has its own GPU container and inference dependencies. All models share one API and one weight cache Volume.
 
 ## Supported models
@@ -14,7 +14,7 @@ Each model has its own GPU container and inference dependencies. All models shar
 | `kook-moss-guanlan` | [KOOK Guanlan](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI, MOSS-Image-SFT + Guanlan LoRA |
 
 All three models use L40S GPUs. Each request generates one PNG and returns it as Base64 JSON.
-For MOSS, `size` sets the aspect ratio. The service calculates generation dimensions near 1.5MP and rounds both dimensions up to multiples of 16, so the image has at least 1,500,000 pixels.
+Guanlan uses `size` as an aspect ratio. It scales the dimensions to 1,500,000 pixels, then rounds each dimension up to a multiple of 16.
 For example, `1080x1920` produces `928x1648`. Alignment may slightly change the aspect ratio. The service returns the native image without cropping or resizing it afterward.
 
 ## Deploy
@@ -43,7 +43,7 @@ Use Python 3.12 and a Modal account with GPU access. Run these commands from the
    ```
 
 Append `/v1` to the `images_http` Server URL in the deployment output. To look it up later, run `modal server info images-api/images_http`.
-The shared HTTP server scales to zero when idle. A request can receive HTTP 503 while it starts. Retry with backoff.
+The HTTP server scales to zero when idle. If a request returns HTTP 503 during startup, retry with backoff.
 The first GPU container downloads its model weights. Later containers reuse the cached files.
 
 ## Generate an image
@@ -75,7 +75,7 @@ curl "$BASE_URL/images/generations" \
   }'
 ```
 
-The image is in `data[0].b64_json`. Successful generation responses include an `x-request-id` header for finding the request in the logs.
+Read the PNG from `data[0].b64_json`. Use the `x-request-id` response header to find the generation in the logs.
 
 <details>
 <summary>Request fields, responses, and errors</summary>
@@ -141,7 +141,7 @@ MOSS generates `1232x1232` for this square request.
 
 ## Model settings
 
-Sampling settings live in each model's code. Clients select the model, prompt, and aspect ratio through the API.
+Each model defines its own sampler settings. Clients supply `model`, `prompt`, and optionally `size`.
 
 <details>
 <summary>MOSS Guanlan weights and workflow settings</summary>
@@ -171,7 +171,9 @@ Workflow wiring and size conversion are in [workflow.py](image_service/models/gu
 <details>
 <summary>MiniMax H3-Image settings</summary>
 
-The workflow uses an INT8 diffusion model and Qwen3-VL 32B INT8 text encoder with an FP16 VAE. It runs 6 Euler steps with the `simple` scheduler, CFG `1.0`, and a random seed per request. Prompt enhancement is disabled. The Qwen3.5-9B enhancement weights are downloaded for workflow validation. See the [pinned weights and template](image_service/models/minimax_h3/config.py) and [workflow](image_service/models/minimax_h3/workflow.py).
+MiniMax uses an INT8 diffusion model, an INT8 Qwen3-VL 32B text encoder, and an FP16 VAE. Each request uses a random seed and runs 6 Euler steps with the `simple` scheduler and CFG `1.0`.
+
+Prompt enhancement is off. ComfyUI still needs the Qwen3.5-9B weights to validate the workflow. [Weights and template](image_service/models/minimax_h3/config.py) · [Workflow](image_service/models/minimax_h3/workflow.py)
 
 </details>
 
@@ -224,13 +226,13 @@ Edit a model's `config.py` for its settings and `deployment.py` for its dependen
 <details>
 <summary>Weight cache, scaling, and runtime</summary>
 
-All weights share the `image-model-cache` Modal Volume, mounted at `/cache`. Each model uses `/cache/<model_id>`. Weights stay in the Volume rather than the container image.
+The GPU containers mount the `image-model-cache` Volume at `/cache`. Each model stores its weights in `/cache/<model_id>`, outside the container image.
 
-One shared CPU Server handles concurrent requests without a configured per-container request limit. It awaits each GPU call independently and returns each result to its caller as soon as it is ready.
+The models share one CPU server with no configured per-container request limit. The server returns each image as soon as its GPU call finishes.
 
-Each model scales to at most one GPU container and processes one generation at a time. Additional requests for the same model queue, while different models can generate in parallel.
+Each model runs at most one GPU container. Requests for that model queue while it generates an image. Other models can generate at the same time.
 
-The API, MiniMax, and MOSS images use Python 3.12; Z-Image uses Python 3.13. Local Python runs the CLI, not GPU inference.
+The API, MiniMax, and Guanlan containers use Python 3.12. Z-Image uses Python 3.13. Local Python runs the deployment CLI.
 ComfyUI listens on `127.0.0.1:8188` inside the container. The backend reads PNG files directly, then deletes those files and the completed workflow history before returning the result.
 
 </details>
@@ -245,7 +247,7 @@ modal app logs images-api
 Structured entries have `event: "image_timing"`, a `stage`, and elapsed `seconds`. Generation entries share a `request_id` across the API and GPU container. Startup entries have no request ID.
 
 Logs measure backend loading, cache commit, worker generation, the API's remote call, and response serialization. MOSS also records weight preparation, ComfyUI startup, workflow preparation and queueing, execution, image reading and encoding, and cleanup. Workflow preparation logs contain the actual aligned dimensions.
-The API handler timing excludes delivery of the response to the client. Stages overlap, so do not add all durations together.
+The API timer stops before the client receives the response. Some stages include others, so their durations overlap.
 
 Store `API_KEY` in the `image-api-auth` Modal Secret. Keep credentials out of Git and rotate exposed keys. CORS currently allows all origins; browser clients should call through a server that holds the key.
 
