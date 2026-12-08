@@ -42,9 +42,24 @@
    modal deploy images_app.py
    ```
 
-在部署输出中找到 `images_http` 的 Server 地址，末尾加上 `/v1` 即为 API Base URL。部署后可用 `modal server info images-api/images_http` 再次查看地址。
 共享 HTTP 入口空闲时会缩到零。冷启动期间如果收到 HTTP 503，请逐次延长间隔后重试。
 GPU 容器首次启动时下载对应模型的权重，后续容器复用缓存。
+
+## 查看当前 API 端点
+
+在部署所用的 Modal 工作区中运行：
+
+```bash
+modal server info images-api/images_http
+```
+
+复制输出中的 Server URL，在末尾加上 `/v1`，即可作为 OpenAI 兼容客户端的 `base_url`。部署日志中也会显示这个 Server URL。
+
+如果 CLI 提示 `No such command 'server'`，可通过 uv 运行支持该命令的版本：
+
+```bash
+uvx --from modal==1.6.4 modal server info images-api/images_http
+```
 
 ## 生成图片
 

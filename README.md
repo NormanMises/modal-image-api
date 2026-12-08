@@ -42,9 +42,24 @@ Use Python 3.12 and a Modal account with GPU access. Run these commands from the
    modal deploy images_app.py
    ```
 
-Append `/v1` to the `images_http` Server URL in the deployment output. To look it up later, run `modal server info images-api/images_http`.
 The HTTP server scales to zero when idle. If a request returns HTTP 503 during startup, retry with backoff.
 The first GPU container downloads its model weights. Later containers reuse the cached files.
+
+## Find the current API endpoint
+
+Run this command in the Modal workspace used for deployment:
+
+```bash
+modal server info images-api/images_http
+```
+
+Copy the Server URL from the output and append `/v1` to get the `base_url` for an OpenAI-compatible client. The deployment log also shows the Server URL.
+
+If the CLI reports `No such command 'server'`, use uv to run a version that supports it:
+
+```bash
+uvx --from modal==1.6.4 modal server info images-api/images_http
+```
 
 ## Generate an image
 
