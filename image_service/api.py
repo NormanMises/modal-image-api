@@ -147,15 +147,17 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
         if width <= 0 or height <= 0:
             raise invalid_request("size width and height must be positive integers.", param="size")
 
-        response_format = payload.get("response_format", "b64_json")
-        if response_format != "b64_json":
-            raise invalid_request("response_format only supports b64_json.", param="response_format")
+        n = payload.get("n", 1)
+        if type(n) is not int or not 1 <= n <= 10:
+            raise invalid_request("n must be an integer between 1 and 10.", param="n")
 
         token = request_id.set(uuid.uuid4().hex)
         started = time.perf_counter()
         fields = {"model": model_id, "width": width, "height": height}
         try:
-            images_b64 = await endpoint.generate(prompt.strip(), width, height)
+            images_b64 = []
+            for _ in range(n):
+                images_b64.extend(await endpoint.generate(prompt.strip(), width, height))
             log_timing("remote_generate", started, **fields)
             response_started = time.perf_counter()
             response = build_image_response(images_b64)

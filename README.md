@@ -13,9 +13,7 @@ Each model has its own GPU container and inference dependencies. All models shar
 | `z-image-turbo` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Native PyTorch |
 | `kook-moss-guanlan` | [KOOK Guanlan](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI, MOSS-Image-SFT + Guanlan LoRA |
 
-All three models use L40S GPUs. Each request generates one PNG and returns it as Base64 JSON.
-Guanlan uses `size` as an aspect ratio. It scales the dimensions to 1,500,000 pixels, then rounds each dimension up to a multiple of 16.
-For example, `1080x1920` produces `928x1648`. Alignment may slightly change the aspect ratio. The service returns the native image without cropping or resizing it afterward.
+All three models use L40S GPUs and receive the requested width and height directly.
 
 ## Deploy
 
@@ -86,7 +84,7 @@ curl "$BASE_URL/images/generations" \
     "model": "kook-moss-guanlan",
     "prompt": "a red ceramic cup on a wooden table, natural daylight",
     "size": "1080x1920",
-    "response_format": "b64_json"
+    "n": 1
   }'
 ```
 
@@ -99,10 +97,10 @@ Read the PNG from `data[0].b64_json`. Use the `x-request-id` response header to 
 | --- | --- | --- |
 | `model` | Yes | Use an ID returned by `/v1/models`. |
 | `prompt` | Yes | A non-empty text prompt. |
-| `size` | No | `WIDTHxHEIGHT`, with positive integers. Defaults to `1024x1024`. MOSS converts this to its generation dimensions as described above. Z-Image passes it to native inference. MiniMax passes the requested dimensions directly to its conditioning node. |
-| `response_format` | No | Only `b64_json` is supported. |
+| `size` | No | Positive integer dimensions in `WIDTHxHEIGHT` format. Defaults to `1024x1024`. |
+| `n` | No | Image count, an integer from 1 to 10. Defaults to 1. |
 
-Each request generates one image. The API does not expose `n`, `steps`, `quality`, or `seed` controls.
+Images are generated sequentially and returned together as Base64 PNGs in `data`.
 
 ```json
 {
@@ -145,12 +143,10 @@ result = client.images.generate(
     model="kook-moss-guanlan",
     prompt="a red ceramic cup on a wooden table, natural daylight",
     size="1024x1024",
-    response_format="b64_json",
 )
 Path("image.png").write_bytes(base64.b64decode(result.data[0].b64_json))
 ```
 
-MOSS generates `1232x1232` for this square request.
 
 </details>
 
@@ -176,10 +172,10 @@ Guanlan runs ComfyUI with custom nodes disabled. It uses the API-export graph of
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | Seed | Random for each request |
-| Generation dimensions | Target `1,500,000` pixels, then round each dimension up to a multiple of `16` |
+| Generation dimensions | Requested width and height |
 
 BF16 in the filenames describes the weights. ComfyUI chooses runtime precision through its default policy; the text encoder currently runs in FP16.
-Workflow wiring and size conversion are in [workflow.py](image_service/models/guanlan/workflow.py). Some sampling values come from the pinned template rather than local configuration constants.
+Workflow wiring are in [workflow.py](image_service/models/guanlan/workflow.py). Some sampling values come from the pinned template rather than local configuration constants.
 
 </details>
 
@@ -243,7 +239,7 @@ Edit a model's `config.py` for its settings and `deployment.py` for its dependen
 
 The GPU containers mount the `image-model-cache` Volume at `/cache`. Each model stores its weights in `/cache/<model_id>`, outside the container image.
 
-The models share one CPU server with no configured per-container request limit. The server returns each image as soon as its GPU call finishes.
+The models share one CPU server with no configured per-container request limit. The server returns all requested images together.
 
 Each model runs at most one GPU container. Requests for that model queue while it generates an image. Other models can generate at the same time.
 
@@ -261,7 +257,7 @@ modal app logs images-api
 
 Structured entries have `event: "image_timing"`, a `stage`, and elapsed `seconds`. Generation entries share a `request_id` across the API and GPU container. Startup entries have no request ID.
 
-Logs measure backend loading, cache commit, worker generation, the API's remote call, and response serialization. MOSS also records weight preparation, ComfyUI startup, workflow preparation and queueing, execution, image reading and encoding, and cleanup. Workflow preparation logs contain the actual aligned dimensions.
+Logs measure backend loading, cache commit, worker generation, the API's remote call, and response serialization. MOSS also records weight preparation, ComfyUI startup, workflow preparation and queueing, execution, image reading and encoding, and cleanup. Workflow preparation logs contain the requested dimensions.
 The API timer stops before the client receives the response. Some stages include others, so their durations overlap.
 
 Store `API_KEY` in the `image-api-auth` Modal Secret. Keep credentials out of Git and rotate exposed keys. CORS currently allows all origins; browser clients should call through a server that holds the key.

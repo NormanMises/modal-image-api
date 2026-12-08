@@ -13,9 +13,7 @@
 | `z-image-turbo` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | 原生 PyTorch |
 | `kook-moss-guanlan` | [KOOK 观澜](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI，MOSS-Image-SFT + 观澜 LoRA |
 
-三个模型都使用 L40S。每次请求生成一张 PNG，以 Base64 JSON 返回。
-观澜按 `size` 的宽高比换算到 150 万像素，再将宽高分别向上取整到 16 的倍数。
-例如，`1080x1920` 会生成 `928x1648`。对齐可能使比例有轻微偏差，生成后不裁切、不缩放。
+三个模型都使用 L40S，并将请求的宽高直接传入推理流程。
 
 ## 部署
 
@@ -87,7 +85,7 @@ curl "$BASE_URL/images/generations" \
     "model": "kook-moss-guanlan",
     "prompt": "a red ceramic cup on a wooden table, natural daylight",
     "size": "1080x1920",
-    "response_format": "b64_json"
+    "n": 1
   }'
 ```
 
@@ -100,10 +98,10 @@ curl "$BASE_URL/images/generations" \
 | --- | --- | --- |
 | `model` | 是 | 使用 `/v1/models` 返回的模型 ID。 |
 | `prompt` | 是 | 非空文本提示词。 |
-| `size` | 否 | `WIDTHxHEIGHT`，宽高为正整数，默认 `1024x1024`。MOSS 按前述规则换算生成尺寸，Z-Image 将尺寸传给原生推理代码，MiniMax 将请求的宽高直接传给条件编码节点。 |
-| `response_format` | 否 | 只支持 `b64_json`。 |
+| `size` | 否 | `WIDTHxHEIGHT`，宽高为正整数，默认 `1024x1024`。 |
+| `n` | 否 | 图片数量，取 1～10 的整数，默认 1。 |
 
-每次请求生成一张图片。API 不提供 `n`、`steps`、`quality` 或 `seed` 控制项。
+图片逐张生成，全部完成后通过 `data` 数组一次返回，每项包含一张 Base64 PNG。
 
 ```json
 {
@@ -146,12 +144,10 @@ result = client.images.generate(
     model="kook-moss-guanlan",
     prompt="a red ceramic cup on a wooden table, natural daylight",
     size="1024x1024",
-    response_format="b64_json",
 )
 Path("image.png").write_bytes(base64.b64decode(result.data[0].b64_json))
 ```
 
-这个正方形请求会让 MOSS 生成 `1232x1232` 的图片。
 
 </details>
 
@@ -178,10 +174,10 @@ ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/mode
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | 种子 | 每次请求随机生成 |
-| 生成尺寸 | 先换算到 `1,500,000` 像素，再将宽高向上对齐到 `16` 的倍数 |
+| 生成尺寸 | 请求的宽高 |
 
 文件名中的 BF16 指权重格式。运行精度由 ComfyUI 默认策略决定，文本编码器当前以 FP16 运行。
-节点接线和尺寸换算见 [workflow.py](image_service/models/guanlan/workflow.py)。部分采样参数沿用固定版本的模板，并非全部定义在本地配置常量中。
+节点接线见 [workflow.py](image_service/models/guanlan/workflow.py)。部分采样参数沿用固定版本的模板，并非全部定义在本地配置常量中。
 
 </details>
 
@@ -245,7 +241,7 @@ CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 
 
 GPU 容器将 `image-model-cache` Volume 挂载到 `/cache`。各模型把权重存放在 `/cache/<model_id>`，构建镜像时无需打包权重。
 
-三个模型共用一个 CPU 入口，入口未设置单容器并发请求数上限。每次 GPU 调用完成后，入口就把图片返回给对应的客户端。
+三个模型共用一个 CPU 入口，入口未设置单容器并发请求数上限。入口在所有图片生成后统一返回。
 
 每个模型最多运行一个 GPU 容器。生成期间，发给同一模型的请求排队，其他模型可以同时生成。
 
@@ -263,7 +259,7 @@ modal app logs images-api
 
 分阶段日志包含 `event: "image_timing"`、阶段名 `stage` 和耗时 `seconds`。生成日志通过 `request_id` 关联 API 与 GPU 容器，容器启动日志没有请求 ID。
 
-日志记录后端加载、缓存提交、容器内生成、API 远程调用和响应序列化的耗时。MOSS 还记录权重准备、ComfyUI 启动、工作流准备与排队、执行、图片读取编码和清理耗时。工作流准备日志包含对齐后的实际宽高。
+日志记录后端加载、缓存提交、容器内生成、API 远程调用和响应序列化的耗时。MOSS 还记录权重准备、ComfyUI 启动、工作流准备与排队、执行、图片读取编码和清理耗时。工作流准备日志包含请求的宽高。
 API 计时在响应传给客户端前结束。部分阶段的耗时已包含在其他阶段内，直接相加会重复计算。
 
 将 `API_KEY` 保存在 `image-api-auth` Modal Secret 中，不要将凭据提交到 Git，泄露后及时轮换。当前 CORS 允许所有来源，浏览器客户端应通过持有密钥的服务端调用。
