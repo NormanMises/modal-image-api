@@ -7,7 +7,7 @@ from ...encoding import image_to_base64
 from .config import GUIDANCE, MODEL_REPO, STEPS, WEIGHTS_SUBDIR
 
 
-class ZImageBackend(ImageBackend):
+class ZImageTurboBackend(ImageBackend):
     """Z-Image-Turbo 的加载与生成后端。"""
 
     def load(self, cache_dir: str) -> None:

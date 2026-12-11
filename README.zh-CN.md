@@ -2,18 +2,20 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-这个 API 在 [Modal](https://modal.com/) 上运行三个图像模型，兼容 OpenAI Images 接口。
+这个 API 在 [Modal](https://modal.com/) 上运行五个图像模型，兼容 OpenAI Images 接口。
 每个模型使用独立的 GPU 容器和推理依赖，共用一个 API 和一个权重缓存 Volume。
 
 ## 支持的模型
 
 | API 模型 ID | 模型 | 运行方式 |
 | --- | --- | --- |
-| `minimax-h3-image` | [MiniMax H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | ComfyUI 原生工作流 |
 | `z-image-turbo` | [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | 原生 PyTorch |
+| `minimax-h3-image` | [MiniMax H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | ComfyUI 原生工作流 |
 | `kook-moss-guanlan` | [KOOK 观澜](https://www.modelscope.cn/models/KookYan/Kook_Moss_SFT_guanlan) | ComfyUI，MOSS-Image-SFT + 观澜 LoRA |
+| `kook-h3-chenxing` | [KOOK 尘星](https://www.modelscope.cn/models/KookYan/KOOK-Minimax-H3-image-chenxing) | ComfyUI，MiniMax H3-Image + 尘星 LoRA |
+| `white-moss` | [WHITE MOSS E140 EMA](https://krea2.whitebay.click/white-moss-sft.html) | ComfyUI，MOSS-Image 全参数 SFT，无 LoRA |
 
-三个模型都使用 L40S，并将请求的宽高直接传入推理流程。
+五个模型都使用 L40S，并将请求的宽高直接传入推理流程。
 
 ## 部署
 
@@ -159,7 +161,7 @@ Path("image.png").write_bytes(base64.b64decode(result.data[0].b64_json))
 <summary>MOSS 观澜的权重和工作流参数</summary>
 
 观澜在 ComfyUI 中运行，禁用自定义节点。工作流使用官方 `image_moss_image_t2i.json` 的 API 导出图，并按下表调整权重和参数。
-ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/models/guanlan/config.py)。
+ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/models/kook_moss_guanlan/config.py)。
 
 | 设置 | 当前值 |
 | --- | --- |
@@ -177,16 +179,42 @@ ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/mode
 | 生成尺寸 | 请求的宽高 |
 
 文件名中的 BF16 指权重格式。运行精度由 ComfyUI 默认策略决定，文本编码器当前以 FP16 运行。
-节点接线见 [workflow.py](image_service/models/guanlan/workflow.py)。部分采样参数沿用固定版本的模板，并非全部定义在本地配置常量中。
+节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。部分采样参数沿用固定版本的模板，并非全部定义在本地配置常量中。
 
 </details>
 
 <details>
-<summary>MiniMax H3-Image 参数</summary>
+<summary>WhiteMoss 的权重和工作流参数</summary>
+
+WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重），复用官方 `image_moss_image_t2i` 模板且不加载 LoRA。扩散主体权重已手动上传到共享 Volume，文本编码器和 VAE 从固定的 `Comfy-Org/MOSS-Image` 仓库下载。ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/models/white_moss/config.py)。
+
+| 设置 | 当前值 |
+| --- | --- |
+| 底模 | `WHITEMOSS140EMA.safetensors`（上传到 Volume） |
+| 文本编码器 | `qwen3.5_9b_bf16.safetensors` |
+| VAE | `flux2-vae_small.safetensors` |
+| LoRA | 无；模型为合并后的全参数微调 |
+| 采样步数 | `25` |
+| CFG | `3.0` |
+| 采样器 / 调度器 | `er_sde` / `simple` |
+| 跳层引导 | 开启，第 `22` 层，范围 `0` 至 `0.5` |
+| 提示词增强 | 关闭，原始提示词直接进入文本编码 |
+| 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
+| 种子 | 每次请求随机生成 |
+| 生成尺寸 | 请求的宽高 |
+
+与官方底模不同，WhiteMoss 将 Q、K、V 投影分开存储，ComfyUI 通过 `fused_qkv` 检测自动适配。节点接线见 [workflow.py](image_service/models/white_moss/workflow.py)。
+
+</details>
+
+<details>
+<summary>MiniMax H3-Image 和尘星参数</summary>
 
 MiniMax 使用 INT8 扩散模型、INT8 Qwen3-VL 32B 文本编码器和 FP16 VAE。每次请求使用随机种子，以 Euler 采样 6 步，调度器为 `simple`，CFG 为 `1.0`。
 
-提示词增强默认关闭。ComfyUI 校验工作流时仍需要 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3/config.py) · [工作流实现](image_service/models/minimax_h3/workflow.py)
+提示词增强默认关闭。ComfyUI 校验工作流时仍需要 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3_image/config.py) · [工作流实现](image_service/models/minimax_h3_image/workflow.py)
+
+`kook-h3-chenxing` 使用尘星 LoRA，强度 `0.8`，容器启动时从 ModelScope 直接下载并校验 SHA256。按提供的工作流使用 6 步 LCM、`sgm_uniform` 调度器和 CFG `1.0`；自研 JPEG 输出节点替换为原生 `SaveImage`。见 [config.py](image_service/models/kook_h3_chenxing/config.py)。
 
 </details>
 
@@ -194,7 +222,7 @@ MiniMax 使用 INT8 扩散模型、INT8 Qwen3-VL 32B 文本编码器和 FP16 VAE
 <summary>Z-Image-Turbo 参数</summary>
 
 Z-Image 使用原生 PyTorch 推理代码，权重精度为 BF16，采样 8 步，guidance 为 `0.0`，默认 attention 为 `_native_flash`，关闭编译。
-参数见 [config.py](image_service/models/z_image/config.py) 和 [backend.py](image_service/models/z_image/backend.py)。
+参数见 [config.py](image_service/models/z_image_turbo/config.py) 和 [backend.py](image_service/models/z_image_turbo/backend.py)。
 
 </details>
 
@@ -217,9 +245,10 @@ image_service/
   timing.py                    请求 ID 和分阶段计时日志
   comfy.py                     内部 ComfyUI 进程和工作流执行
   models/
-    minimax_h3/                模型配置、部署、推理后端和 ComfyUI 原生工作流
-    z_image/                   模型配置、部署和推理后端
-    guanlan/                   模型配置、部署、推理后端、LoRA 和工作流
+    minimax_h3_image/                模型配置、部署、推理后端和 ComfyUI 原生工作流
+    z_image_turbo/                   模型配置、部署和推理后端
+    kook_moss_guanlan/                   模型配置、部署、推理后端、LoRA 和工作流
+    kook_h3_chenxing/          MiniMax H3 与从 ModelScope 下载的尘星 LoRA
 ```
 
 CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 直接加载权重，观澜和 MiniMax 先启动 ComfyUI，再由工作流节点按需加载模型。

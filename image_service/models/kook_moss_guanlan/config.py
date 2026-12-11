@@ -6,8 +6,6 @@ from ...contracts import ModelInfo
 MODEL_INFO = ModelInfo(id="kook-moss-guanlan", owned_by="KookYan")
 CACHE_DIR = model_cache_dir(MODEL_INFO.id)
 COMFY_COMMIT = "7cebca52227c63b4180ceed448cbd7ad22903b6d"
-TEMPLATE_COMMIT = "67984637eefcd4825dcf5c134e39034785be1682"
-TEMPLATE_NAME = "image_moss_image_t2i.json"
 MODEL_REPO = "Comfy-Org/MOSS-Image"
 MODEL_REVISION = "24147db865fcdc207270f844777587223fed8d6e"
 MODEL_FILES = (
@@ -25,4 +23,3 @@ MOSS_NEGATIVE_PROMPT = "worst quality, bad anatomy, watermark, jpeg artifact"
 LORA_STRENGTH = 1.0
 CFG = 3.0
 ENABLE_SLG = True
-ENABLE_PROMPT_ENHANCER = False

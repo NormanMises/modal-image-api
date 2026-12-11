@@ -18,13 +18,13 @@ image = with_source(
 
 
 @app.cls(image=image, gpu="L40S", volumes={CACHE_ROOT: model_cache}, max_containers=1)
-class ZImageTurboModel(ModelWorker):
+class ZImageTurbo(ModelWorker):
     cache_dir = CACHE_DIR
 
     def create_backend(self) -> ImageBackend:
-        from .backend import ZImageBackend
+        from .backend import ZImageTurboBackend
 
-        return ZImageBackend()
+        return ZImageTurboBackend()
 
 
-deployment = ModelDeployment(app=app, info=MODEL_INFO, worker=ZImageTurboModel)
+deployment = ModelDeployment(app=app, info=MODEL_INFO, worker=ZImageTurbo)

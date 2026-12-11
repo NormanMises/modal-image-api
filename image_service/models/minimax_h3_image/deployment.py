@@ -1,4 +1,4 @@
-"""Guanlan runtime dependencies, GPU resources, and container lifecycle."""
+"""MiniMax H3-Image runtime dependencies, GPU resources, and container lifecycle."""
 
 import modal
 
@@ -18,10 +18,9 @@ image = with_source(
         f"git -C /opt/ComfyUI fetch --depth 1 origin {COMFY_COMMIT}",
         "git -C /opt/ComfyUI checkout FETCH_HEAD",
         "pip install -r /opt/ComfyUI/requirements.txt",
-        "mkdir -p /opt/moss-workflow",
+        "mkdir -p /opt/minimax-h3-workflow",
         "python -c \"import urllib.request; "
-        f"urllib.request.urlretrieve('https://raw.githubusercontent.com/Comfy-Org/workflow_templates/{TEMPLATE_COMMIT}/templates/{TEMPLATE_NAME}', '/opt/moss-workflow/template.json'); "
-        f"urllib.request.urlretrieve('https://raw.githubusercontent.com/Comfy-Org/workflow_templates/{TEMPLATE_COMMIT}/benchmarks/{TEMPLATE_NAME}', '/opt/moss-workflow/api.json')\"",
+        f"urllib.request.urlretrieve('https://raw.githubusercontent.com/Comfy-Org/workflow_templates/{TEMPLATE_COMMIT}/templates/{TEMPLATE_NAME}', '/opt/minimax-h3-workflow/template.json')\"",
     )
     .uv_pip_install("huggingface_hub", "websocket-client")
     .env({"HF_HOME": CACHE_DIR})
@@ -29,13 +28,13 @@ image = with_source(
 
 
 @app.cls(image=image, gpu="L40S", volumes={CACHE_ROOT: model_cache}, max_containers=1)
-class KookMossGuanlan(ModelWorker):
+class MinimaxH3Image(ModelWorker):
     cache_dir = CACHE_DIR
 
     def create_backend(self) -> ImageBackend:
-        from .backend import MossBackend
+        from .backend import MinimaxH3ImageBackend
 
-        return MossBackend()
+        return MinimaxH3ImageBackend()
 
 
-deployment = ModelDeployment(app=app, info=MODEL_INFO, worker=KookMossGuanlan)
+deployment = ModelDeployment(app=app, info=MODEL_INFO, worker=MinimaxH3Image)
