@@ -86,7 +86,7 @@ curl "$BASE_URL/images/generations" \
   -d '{
     "model": "kook-moss-guanlan",
     "prompt": "a red ceramic cup on a wooden table, natural daylight",
-    "size": "1080x1920",
+    "size": "1088x1920",
     "n": 1
   }'
 ```
@@ -141,7 +141,7 @@ from pathlib import Path
 
 from openai import OpenAI
 
-client = OpenAI(api_key=os.environ["API_KEY"], base_url=os.environ["BASE_URL"])
+client = OpenAI(api_key=os.environ["API_KEY"], base_url=os.environ["BASE_URL"], timeout=1200.0, max_retries=0)
 result = client.images.generate(
     model="kook-moss-guanlan",
     prompt="a red ceramic cup on a wooden table, natural daylight",
@@ -160,8 +160,8 @@ Path("image.png").write_bytes(base64.b64decode(result.data[0].b64_json))
 <details>
 <summary>MOSS 观澜的权重和工作流参数</summary>
 
-观澜在 ComfyUI 中运行，禁用自定义节点。工作流使用官方 `image_moss_image_t2i.json` 的 API 导出图，并按下表调整权重和参数。
-ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/models/kook_moss_guanlan/config.py)。
+观澜在 ComfyUI 中运行，禁用自定义节点。服务参考官方 `image_moss_image_t2i.json` 手写原生 API 节点图，固定下表中的采样参数。
+ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_moss_guanlan/config.py)。
 
 | 设置 | 当前值 |
 | --- | --- |
@@ -176,10 +176,10 @@ ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/mode
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | 种子 | 每次请求随机生成 |
-| 生成尺寸 | 请求的宽高 |
+| 生成尺寸 | 建议宽高均为 16 的倍数。潜空间按宽高分别除以 16 向下取整，最小输入为 16×16。 |
 
 文件名中的 BF16 指权重格式。运行精度由 ComfyUI 默认策略决定，文本编码器当前以 FP16 运行。
-节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。部分采样参数沿用固定版本的模板，并非全部定义在本地配置常量中。
+节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。采样器直接使用配置好的 LoRA 和 SLG 分支。
 
 </details>
 
@@ -201,7 +201,7 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | 种子 | 每次请求随机生成 |
-| 生成尺寸 | 请求的宽高 |
+| 生成尺寸 | 建议宽高均为 16 的倍数。潜空间按宽高分别除以 16 向下取整，最小输入为 16×16。 |
 
 与官方底模不同，WhiteMoss 将 Q、K、V 投影分开存储，ComfyUI 通过 `fused_qkv` 检测自动适配。节点接线见 [workflow.py](image_service/models/white_moss/workflow.py)。
 
@@ -214,7 +214,7 @@ MiniMax 使用 INT8 扩散模型、INT8 Qwen3-VL 32B 文本编码器和 FP16 VAE
 
 提示词增强默认关闭。ComfyUI 校验工作流时仍需要 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3_image/config.py) · [工作流实现](image_service/models/minimax_h3_image/workflow.py)
 
-`kook-h3-chenxing` 使用尘星 LoRA，强度 `0.8`，容器启动时从 ModelScope 直接下载并校验 SHA256。按提供的工作流使用 6 步 LCM、`sgm_uniform` 调度器和 CFG `1.0`；自研 JPEG 输出节点替换为原生 `SaveImage`。见 [config.py](image_service/models/kook_h3_chenxing/config.py)。
+`kook-h3-chenxing` 在 L40S 上使用 INT8 扩散模型，工作流省略提示词增强分支及其 Qwen3.5-9B 权重。使用尘星 LoRA，强度 `0.8`，容器启动时从 ModelScope 直接下载并校验 SHA256。按提供的工作流使用 6 步 LCM、`sgm_uniform` 调度器和 CFG `1.0`；自研 JPEG 输出节点替换为原生 `SaveImage`。见 [config.py](image_service/models/kook_h3_chenxing/config.py)。
 
 </details>
 
@@ -251,7 +251,7 @@ image_service/
     kook_h3_chenxing/          MiniMax H3 与从 ModelScope 下载的尘星 LoRA
 ```
 
-CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 直接加载权重，观澜和 MiniMax 先启动 ComfyUI，再由工作流节点按需加载模型。
+CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 直接加载权重，其余四个模型先启动 ComfyUI，再由工作流节点按需加载模型。
 
 新增模型的步骤：
 
@@ -270,7 +270,9 @@ CPU API 不导入推理框架，GPU 容器在启动时初始化后端。Z-Image 
 
 GPU 容器将 `image-model-cache` Volume 挂载到 `/cache`。各模型把权重存放在 `/cache/<model_id>`，构建镜像时无需打包权重。
 
-三个模型共用一个 CPU 入口，入口未设置单容器并发请求数上限。入口在所有图片生成后统一返回。
+五个模型共用一个 CPU 入口，入口未设置单容器并发请求数上限。入口在所有图片生成后统一返回。多图请求按 `image_complete` 的 `index` 查看进度，`api_handler` 记录请求数量 `n` 和完成数量 `completed`。
+
+HTTP 服务的缩容窗口为 600 秒，缩容时允许在途请求继续执行最多 300 秒。客户端读取超时应覆盖冷启动、排队和所有图片的生成时间。示例设为 1200 秒并关闭自动重试，避免重复提交。遇到冷启动 503 时再退避重试。
 
 每个模型最多运行一个 GPU 容器。生成期间，发给同一模型的请求排队，其他模型可以同时生成。
 

@@ -27,9 +27,9 @@
 - 语法检查：`.venv/bin/python -m compileall -q images_app.py image_service`
 - 部署：`.venv/bin/modal deploy images_app.py`
 - 每次修改代码后，完成本地验证，提交并推送到 Git 远端，再部署到 Modal 并验证线上结果。
-- 保持 App `images-api`、HTTP Server `images_http` 以及现有模型容器类名稳定。
+- 保持 App `images-api`、HTTP Server `images_http` 稳定。模型目录、变量和容器类以模型 ID 为准，分别使用 snake_case 和 PascalCase。
 - 每个模型设置 `max_containers=1`，每个 GPU 容器一次处理一个生成请求。同一模型的请求排队，不同模型可并行。
-- 运行参数使用 Modal 和依赖库默认值，不额外覆盖 memory、timeout、scaledown_window、分词并行或下载性能参数。仅配置模型镜像、GPU、容器数量上限、缓存挂载及必要的 HF_HOME。
+- 共享 HTTP Server 保留 scaledown_window=600 和 exit_grace_period=300。模型容器运行参数使用 Modal 和依赖库默认值，不额外覆盖 memory、timeout、scaledown_window、分词并行或下载性能参数。仅配置模型镜像、GPU、容器数量上限、缓存挂载及必要的 HF_HOME。
 
 ## API 与 Secret
 
@@ -49,4 +49,4 @@
 - 涉及模型时验证加载、采样和尺寸处理；涉及部署时实际部署并做小尺寸线上验证。
 - 临时测试、对比、测量脚本和中间输出用完即删除，不提交；文档不保留已删除脚本的引用。
 - 不提交 `.env`、HF token、Modal token 或密钥。
-- 观澜使用固定版本 ComfyUI 和官方 image_moss_image_t2i.json 的原生节点图，禁用自定义节点。底模和 Qwen3.5-9B 编码器使用 BF16，VAE 使用 flux2-vae_small，原生 LoraLoaderModelOnly 加载观澜 LoRA（强度 1）。使用 25 步、CFG 3、er_sde/simple，开启第 22 层、0～0.5 范围的 SLG，关闭提示词增强；负面词不含 nsfw。
+- 观澜使用固定版本 ComfyUI 和按官方 image_moss_image_t2i.json 手写的原生 API 节点图，固定采样参数，禁用自定义节点。底模和 Qwen3.5-9B 编码器使用 BF16，VAE 使用 flux2-vae_small，原生 LoraLoaderModelOnly 加载观澜 LoRA（强度 1）。使用 25 步、CFG 3、er_sde/simple，开启第 22 层、0～0.5 范围的 SLG，关闭提示词增强；负面词不含 nsfw。

@@ -153,11 +153,16 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
 
         token = request_id.set(uuid.uuid4().hex)
         started = time.perf_counter()
-        fields = {"model": model_id, "width": width, "height": height}
+        fields = {"model": model_id, "width": width, "height": height, "n": n}
+        completed = 0
         try:
             images_b64 = []
-            for _ in range(n):
+            for index in range(1, n + 1):
+                image_started = time.perf_counter()
                 images_b64.extend(await endpoint.generate(prompt.strip(), width, height))
+                completed = index
+                if n > 1:
+                    log_timing("image_complete", image_started, index=index, **fields)
             log_timing("remote_generate", started, **fields)
             response_started = time.perf_counter()
             response = build_image_response(images_b64)
@@ -168,7 +173,7 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
             print(f"image generation failed: {exc!r}")
             raise server_error("Image generation failed.") from exc
         finally:
-            log_timing("api_handler", started, **fields)
+            log_timing("api_handler", started, completed=completed, **fields)
             request_id.reset(token)
 
     return web_app

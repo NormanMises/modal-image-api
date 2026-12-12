@@ -85,7 +85,7 @@ curl "$BASE_URL/images/generations" \
   -d '{
     "model": "kook-moss-guanlan",
     "prompt": "a red ceramic cup on a wooden table, natural daylight",
-    "size": "1080x1920",
+    "size": "1088x1920",
     "n": 1
   }'
 ```
@@ -140,7 +140,7 @@ from pathlib import Path
 
 from openai import OpenAI
 
-client = OpenAI(api_key=os.environ["API_KEY"], base_url=os.environ["BASE_URL"])
+client = OpenAI(api_key=os.environ["API_KEY"], base_url=os.environ["BASE_URL"], timeout=1200.0, max_retries=0)
 result = client.images.generate(
     model="kook-moss-guanlan",
     prompt="a red ceramic cup on a wooden table, natural daylight",
@@ -159,7 +159,7 @@ Each model defines its own sampler settings. Clients supply `model`, `prompt`, a
 <details>
 <summary>MOSS Guanlan weights and workflow settings</summary>
 
-Guanlan runs ComfyUI with custom nodes disabled. It uses the API-export graph of the official `image_moss_image_t2i.json` template, adapted for the following weights and settings. ComfyUI, the template, and the model files use the revisions in [config.py](image_service/models/kook_moss_guanlan/config.py).
+Guanlan uses a hand-written API graph based on the native nodes in the official MOSS template. Custom nodes are disabled. See [config.py](image_service/models/kook_moss_guanlan/config.py) for pinned weights and ComfyUI.
 
 | Setting | Value |
 | --- | --- |
@@ -174,10 +174,10 @@ Guanlan runs ComfyUI with custom nodes disabled. It uses the API-export graph of
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | Seed | Random for each request |
-| Generation dimensions | Requested width and height |
+| Generation dimensions | Use multiples of 16, at least 16×16. The latent node rounds down to multiples of 16. |
 
 BF16 in the filenames describes the weights. ComfyUI chooses runtime precision through its default policy; the text encoder currently runs in FP16.
-Workflow wiring are in [workflow.py](image_service/models/kook_moss_guanlan/workflow.py). Some sampling values come from the pinned template rather than local configuration constants.
+[workflow.py](image_service/models/kook_moss_guanlan/workflow.py) fixes the sampling settings and connects LoRA and SLG.
 
 </details>
 
@@ -199,7 +199,7 @@ WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). 
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | Seed | Random for each request |
-| Generation dimensions | Requested width and height |
+| Generation dimensions | Use multiples of 16, at least 16×16. The latent node rounds down to multiples of 16. |
 
 Unlike the official checkpoint, WhiteMoss stores Q, K, and V projections as separate tensors; ComfyUI detects this layout through its `fused_qkv` check. Workflow wiring is in [workflow.py](image_service/models/white_moss/workflow.py).
 
@@ -212,7 +212,7 @@ MiniMax uses an INT8 diffusion model, an INT8 Qwen3-VL 32B text encoder, and an 
 
 Prompt enhancement is off. ComfyUI still needs the Qwen3.5-9B weights to validate the workflow. [Weights and template](image_service/models/minimax_h3_image/config.py) · [Workflow](image_service/models/minimax_h3_image/workflow.py)
 
-`kook-h3-chenxing` adds the Chenxing LoRA at strength `0.8`, loaded directly from ModelScope and SHA256 verified. Its supplied workflow uses 6 LCM steps, `sgm_uniform`, and CFG `1.0`; the custom JPEG output node is replaced with native `SaveImage`. See [config.py](image_service/models/kook_h3_chenxing/config.py).
+`kook-h3-chenxing` uses INT8 on L40S and omits the prompt enhancement branch and its Qwen3.5-9B weights. It adds the Chenxing LoRA at strength `0.8`, loaded directly from ModelScope and SHA256 verified. Its supplied workflow uses 6 LCM steps, `sgm_uniform`, and CFG `1.0`; the custom JPEG output node is replaced with native `SaveImage`. See [config.py](image_service/models/kook_h3_chenxing/config.py).
 
 </details>
 
@@ -250,7 +250,7 @@ image_service/
     white_moss/                 Model config, deployment, backend, and native ComfyUI workflow
 ```
 
-The CPU API does not import inference frameworks. GPU containers initialize their backends at startup. Z-Image loads its weights directly; Guanlan, WhiteMoss, and MiniMax start ComfyUI, whose workflow nodes load the models on demand.
+The CPU API does not import inference frameworks. GPU containers initialize their backends at startup. Z-Image loads its weights directly; the other four models start ComfyUI, whose workflow nodes load the models on demand.
 
 To add a model:
 
@@ -269,7 +269,9 @@ Edit a model's `config.py` for its settings and `deployment.py` for its dependen
 
 The GPU containers mount the `image-model-cache` Volume at `/cache`. Each model stores its weights in `/cache/<model_id>`, outside the container image.
 
-The models share one CPU server with no configured per-container request limit. The server returns all requested images together.
+The models share one CPU server with no configured per-container request limit. The server returns all requested images together. Check image_complete for per-image progress and api_handler for completed and n.
+
+The HTTP server uses a 600-second scale-down window and allows 300 seconds for in-flight requests during shutdown. The client example allows 1200 seconds for cold starts, queueing and generation, and disables automatic retries to avoid duplicate jobs. Retry cold-start 503 responses with backoff.
 
 Each model runs at most one GPU container. Requests for that model queue while it generates an image. Other models can generate at the same time.
 
