@@ -170,13 +170,13 @@ Guanlan uses a hand-written API graph based on the native nodes in the official 
 | Steps | `25` |
 | CFG | `3.0` |
 | Sampler / scheduler | `er_sde` / `simple` |
-| Skip-layer guidance | Disabled |
+| Skip-layer guidance | Enabled, single layer 22, range 0–0.5 |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | [Shared MOSS negative prompt](image_service/models/moss_config.py) |
 | Seed | Random for each request |
 | Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
-[workflow.py](image_service/models/kook_moss_guanlan/workflow.py) connects the LoRA directly to the sampler.
+[workflow.py](image_service/models/kook_moss_guanlan/workflow.py) applies SLG after the LoRA and before the sampler.
 
 </details>
 

@@ -172,13 +172,13 @@ ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_
 | 采样步数 | `25` |
 | CFG | `3.0` |
 | 采样器 / 调度器 | `er_sde` / `simple` |
-| 跳层引导 | 关闭 |
+| 跳层引导 | 开启，单流层索引 22，范围 0～0.5 |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | [MOSS 共用完整负面提示词](image_service/models/moss_config.py) |
 | 种子 | 每次请求随机生成 |
 | 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 
-节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。采样器直接使用加载 LoRA 后的模型。
+节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。加载 LoRA 后应用 SLG，再传给采样器。
 
 </details>
 
