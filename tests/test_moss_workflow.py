@@ -12,7 +12,7 @@ class MossWorkflowTest(unittest.TestCase):
                 self.assertEqual(len(graph), count)
                 nodes = {node["class_type"]: node["inputs"] for node in graph.values()}
                 self.assertEqual(nodes["CLIPLoader"]["clip_name"], "qwen3.5_9b_int8_convrot.safetensors")
-                self.assertEqual(nodes["VAELoader"]["vae_name"], "flux2-vae_small.safetensors")
+                self.assertEqual(nodes["VAELoader"]["vae_name"], "flux2-vae.safetensors")
                 sampler = nodes["KSampler"]
                 self.assertEqual((sampler["steps"], sampler["cfg"]), (25, 3.0))
                 self.assertEqual(graph[sampler["model"][0]]["class_type"], source)

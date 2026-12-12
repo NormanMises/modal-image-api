@@ -167,7 +167,7 @@ ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_
 | --- | --- |
 | 底模 | `moss_image_sft_bf16.safetensors` |
 | 文本编码器 | `qwen3.5_9b_int8_convrot.safetensors` |
-| VAE | `flux2-vae_small.safetensors` |
+| VAE | `flux2-vae.safetensors` |
 | 观澜 LoRA | 原生 `LoraLoaderModelOnly` 节点，强度 `1.0`，下载后校验 SHA256 |
 | 采样步数 | `25` |
 | CFG | `3.0` |
@@ -191,7 +191,7 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 | --- | --- |
 | 底模 | `WHITEMOSS140EMA.safetensors`（上传到 Volume） |
 | 文本编码器 | `qwen3.5_9b_int8_convrot.safetensors` |
-| VAE | `flux2-vae_small.safetensors` |
+| VAE | `flux2-vae.safetensors` |
 | LoRA | 无；模型为合并后的全参数微调 |
 | 采样步数 | `25` |
 | CFG | `3.0` |

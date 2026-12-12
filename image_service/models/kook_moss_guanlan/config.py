@@ -1,6 +1,6 @@
 """Guanlan identity, pinned weights, and generation defaults."""
 
-from ..moss_config import TEXT_ENCODER
+from ..moss_config import TEXT_ENCODER, VAE_FILE
 from ...config import model_cache_dir
 from ...contracts import ModelInfo
 
@@ -12,7 +12,7 @@ MODEL_REVISION = "24147db865fcdc207270f844777587223fed8d6e"
 MODEL_FILES = (
     "diffusion_models/moss_image_sft_bf16.safetensors",
     TEXT_ENCODER,
-    "vae/flux2-vae_small.safetensors",
+    VAE_FILE,
 )
 LORA_REVISION = "f19ce490b7cee2c10700d44bda6bbbc8a3f0716d"
 LORA_SHA256 = "52e41bc8ab3964b11104332bc7fc742571e5fd1eaf7bc046285a5b37c56d3020"

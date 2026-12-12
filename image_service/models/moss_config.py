@@ -1,4 +1,5 @@
 TEXT_ENCODER = "text_encoders/qwen3.5_9b_int8_convrot.safetensors"
+VAE_FILE = "vae/flux2-vae.safetensors"
 LONG_EDGE = 1536
 MOSS_NEGATIVE_PROMPT = (
     "Low quality, poor resolution, blurry, noisy, pixelated, distorted, deformed, warping, "

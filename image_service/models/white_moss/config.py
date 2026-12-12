@@ -1,6 +1,6 @@
 """white-moss identity, pinned weights, and generation defaults."""
 
-from ..moss_config import TEXT_ENCODER
+from ..moss_config import TEXT_ENCODER, VAE_FILE
 from ...config import model_cache_dir
 from ...contracts import ModelInfo
 
@@ -13,6 +13,6 @@ MODEL_REVISION = "24147db865fcdc207270f844777587223fed8d6e"
 DIFFUSION_FILE = "WHITEMOSS140EMA.safetensors"
 MODEL_FILES = (
     TEXT_ENCODER,
-    "vae/flux2-vae_small.safetensors",
+    VAE_FILE,
 )
 CFG = 3.0

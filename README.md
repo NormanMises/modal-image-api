@@ -165,7 +165,7 @@ Guanlan uses a hand-written API graph based on the native nodes in the official 
 | --- | --- |
 | Base model | `moss_image_sft_bf16.safetensors` |
 | Text encoder | `qwen3.5_9b_int8_convrot.safetensors` |
-| VAE | `flux2-vae_small.safetensors` |
+| VAE | `flux2-vae.safetensors` |
 | Guanlan LoRA | Native `LoraLoaderModelOnly` node, strength `1.0`, SHA256-verified download |
 | Steps | `25` |
 | CFG | `3.0` |
@@ -189,7 +189,7 @@ WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). 
 | --- | --- |
 | Base model | `WHITEMOSS140EMA.safetensors` (uploaded to Volume) |
 | Text encoder | `qwen3.5_9b_int8_convrot.safetensors` |
-| VAE | `flux2-vae_small.safetensors` |
+| VAE | `flux2-vae.safetensors` |
 | LoRA | None; the model is a merged full fine-tune |
 | Steps | `25` |
 | CFG | `3.0` |
