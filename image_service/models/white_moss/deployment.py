@@ -6,7 +6,7 @@ from ...config import CACHE_ROOT
 from ...contracts import ImageBackend
 from ...deployment import ModelDeployment, ModelWorker, with_source
 from ...storage import model_cache
-from .config import CACHE_DIR, COMFY_COMMIT, MODEL_INFO, TEMPLATE_COMMIT, TEMPLATE_NAME
+from .config import CACHE_DIR, COMFY_COMMIT, MODEL_INFO
 
 app = modal.App()
 image = with_source(
@@ -18,10 +18,6 @@ image = with_source(
         f"git -C /opt/ComfyUI fetch --depth 1 origin {COMFY_COMMIT}",
         "git -C /opt/ComfyUI checkout FETCH_HEAD",
         "pip install -r /opt/ComfyUI/requirements.txt",
-        "mkdir -p /opt/white-moss-workflow",
-        "python -c \"import urllib.request; "
-        f"urllib.request.urlretrieve('https://raw.githubusercontent.com/Comfy-Org/workflow_templates/{TEMPLATE_COMMIT}/templates/{TEMPLATE_NAME}', '/opt/white-moss-workflow/template.json'); "
-        f"urllib.request.urlretrieve('https://raw.githubusercontent.com/Comfy-Org/workflow_templates/{TEMPLATE_COMMIT}/benchmarks/{TEMPLATE_NAME}', '/opt/white-moss-workflow/api.json')\"",
     )
     .uv_pip_install("huggingface_hub", "websocket-client")
     .env({"HF_HOME": CACHE_DIR})

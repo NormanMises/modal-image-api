@@ -166,38 +166,37 @@ ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_
 | 设置 | 当前值 |
 | --- | --- |
 | 底模 | `moss_image_sft_bf16.safetensors` |
-| 文本编码器 | `qwen3.5_9b_bf16.safetensors` |
+| 文本编码器 | `qwen3.5_9b_int8_convrot.safetensors` |
 | VAE | `flux2-vae_small.safetensors` |
 | 观澜 LoRA | 原生 `LoraLoaderModelOnly` 节点，强度 `1.0`，下载后校验 SHA256 |
 | 采样步数 | `25` |
 | CFG | `3.0` |
 | 采样器 / 调度器 | `er_sde` / `simple` |
-| 跳层引导 | 开启，第 `22` 层，范围 `0` 至 `0.5` |
+| 跳层引导 | 关闭 |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | [MOSS 共用完整负面提示词](image_service/models/moss_config.py) |
 | 种子 | 每次请求随机生成 |
 | 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 
-文件名中的 BF16 指权重格式。运行精度由 ComfyUI 默认策略决定，文本编码器当前以 FP16 运行。
-节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。采样器直接使用配置好的 LoRA 和 SLG 分支。
+节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。采样器直接使用加载 LoRA 后的模型。
 
 </details>
 
 <details>
 <summary>WhiteMoss 的权重和工作流参数</summary>
 
-WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重），复用官方 `image_moss_image_t2i` 模板且不加载 LoRA。扩散主体权重已手动上传到共享 Volume，文本编码器和 VAE 从固定的 `Comfy-Org/MOSS-Image` 仓库下载。ComfyUI、模板和模型文件的固定版本见 [config.py](image_service/models/white_moss/config.py)。
+WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重），使用手写原生节点图且不加载 LoRA。扩散主体权重已手动上传到共享 Volume，文本编码器和 VAE 从固定的 `Comfy-Org/MOSS-Image` 仓库下载。ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/white_moss/config.py)。
 
 | 设置 | 当前值 |
 | --- | --- |
 | 底模 | `WHITEMOSS140EMA.safetensors`（上传到 Volume） |
-| 文本编码器 | `qwen3.5_9b_bf16.safetensors` |
+| 文本编码器 | `qwen3.5_9b_int8_convrot.safetensors` |
 | VAE | `flux2-vae_small.safetensors` |
 | LoRA | 无；模型为合并后的全参数微调 |
 | 采样步数 | `25` |
 | CFG | `3.0` |
 | 采样器 / 调度器 | `er_sde` / `simple` |
-| 跳层引导 | 开启，第 `22` 层，范围 `0` 至 `0.5` |
+| 跳层引导 | 关闭 |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | [MOSS 共用完整负面提示词](image_service/models/moss_config.py) |
 | 种子 | 每次请求随机生成 |

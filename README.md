@@ -164,38 +164,37 @@ Guanlan uses a hand-written API graph based on the native nodes in the official 
 | Setting | Value |
 | --- | --- |
 | Base model | `moss_image_sft_bf16.safetensors` |
-| Text encoder | `qwen3.5_9b_bf16.safetensors` |
+| Text encoder | `qwen3.5_9b_int8_convrot.safetensors` |
 | VAE | `flux2-vae_small.safetensors` |
 | Guanlan LoRA | Native `LoraLoaderModelOnly` node, strength `1.0`, SHA256-verified download |
 | Steps | `25` |
 | CFG | `3.0` |
 | Sampler / scheduler | `er_sde` / `simple` |
-| Skip-layer guidance | Enabled, layer `22`, range `0` to `0.5` |
+| Skip-layer guidance | Disabled |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | [Shared MOSS negative prompt](image_service/models/moss_config.py) |
 | Seed | Random for each request |
 | Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
-BF16 in the filenames describes the weights. ComfyUI chooses runtime precision through its default policy; the text encoder currently runs in FP16.
-[workflow.py](image_service/models/kook_moss_guanlan/workflow.py) fixes the sampling settings and connects LoRA and SLG.
+[workflow.py](image_service/models/kook_moss_guanlan/workflow.py) connects the LoRA directly to the sampler.
 
 </details>
 
 <details>
 <summary>WhiteMoss weights and workflow settings</summary>
 
-WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). It reuses the official `image_moss_image_t2i` template without a LoRA. The diffusion weights were uploaded to the shared Volume manually; the text encoder and VAE come from the pinned `Comfy-Org/MOSS-Image` repo. ComfyUI, the template, and the model files use the revisions in [config.py](image_service/models/white_moss/config.py).
+WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). It uses a hand-written native graph without a LoRA. The diffusion weights were uploaded to the shared Volume manually; the text encoder and VAE come from the pinned `Comfy-Org/MOSS-Image` repo. ComfyUI and the model files use the revisions in [config.py](image_service/models/white_moss/config.py).
 
 | Setting | Value |
 | --- | --- |
 | Base model | `WHITEMOSS140EMA.safetensors` (uploaded to Volume) |
-| Text encoder | `qwen3.5_9b_bf16.safetensors` |
+| Text encoder | `qwen3.5_9b_int8_convrot.safetensors` |
 | VAE | `flux2-vae_small.safetensors` |
 | LoRA | None; the model is a merged full fine-tune |
 | Steps | `25` |
 | CFG | `3.0` |
 | Sampler / scheduler | `er_sde` / `simple` |
-| Skip-layer guidance | Enabled, layer `22`, range `0` to `0.5` |
+| Skip-layer guidance | Disabled |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | [Shared MOSS negative prompt](image_service/models/moss_config.py) |
 | Seed | Random for each request |

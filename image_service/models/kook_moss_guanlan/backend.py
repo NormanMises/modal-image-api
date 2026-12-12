@@ -1,4 +1,4 @@
-"""Guanlan inference through ComfyUI's official MOSS-Image template and native nodes."""
+"""Guanlan inference through native ComfyUI nodes."""
 
 from pathlib import Path
 from time import perf_counter

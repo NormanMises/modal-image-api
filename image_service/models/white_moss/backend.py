@@ -1,4 +1,4 @@
-"""white-moss inference through the official MOSS-Image workflow (no LoRA)."""
+"""white-moss inference through the native MOSS-Image graph (no LoRA)."""
 
 from pathlib import Path
 from time import perf_counter
@@ -35,6 +35,6 @@ class WhiteMossBackend(ImageBackend):
     def generate(self, prompt: str, width: int, height: int) -> list[str]:
         started = perf_counter()
         workflow = generation_workflow(self.workflow, prompt, width, height)
-        size = workflow["18:6"]["inputs"]
+        size = workflow["6"]["inputs"]
         log_timing("workflow_prepare", started, width=size["width"], height=size["height"])
         return self.client.generate(workflow)

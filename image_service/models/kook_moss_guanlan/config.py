@@ -1,5 +1,6 @@
 """Guanlan identity, pinned weights, and generation defaults."""
 
+from ..moss_config import TEXT_ENCODER
 from ...config import model_cache_dir
 from ...contracts import ModelInfo
 
@@ -10,7 +11,7 @@ MODEL_REPO = "Comfy-Org/MOSS-Image"
 MODEL_REVISION = "24147db865fcdc207270f844777587223fed8d6e"
 MODEL_FILES = (
     "diffusion_models/moss_image_sft_bf16.safetensors",
-    "text_encoders/qwen3.5_9b_bf16.safetensors",
+    TEXT_ENCODER,
     "vae/flux2-vae_small.safetensors",
 )
 LORA_REVISION = "f19ce490b7cee2c10700d44bda6bbbc8a3f0716d"
@@ -21,4 +22,3 @@ LORA_URL = (
 )
 LORA_STRENGTH = 1.0
 CFG = 3.0
-ENABLE_SLG = True

@@ -1,0 +1,36 @@
+import copy
+from pathlib import Path
+import secrets
+
+from .moss_config import MOSS_NEGATIVE_PROMPT
+from .moss_size import generation_size
+
+
+def build_workflow(diffusion: str, encoder: str, vae: str, cfg: float, model_node_id: str, prefix: str) -> dict:
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": Path(diffusion).name, "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": Path(encoder).name, "type": "moss_image", "device": "default"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": Path(vae).name}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["2", 0]}},
+        "5": {"class_type": "CLIPTextEncode", "inputs": {"text": MOSS_NEGATIVE_PROMPT, "clip": ["2", 0]}},
+        "6": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": 1024, "height": 1024, "batch_size": 1}},
+        "7": {
+            "class_type": "KSampler",
+            "inputs": {
+                "seed": 0, "steps": 25, "cfg": cfg, "sampler_name": "er_sde", "scheduler": "simple", "denoise": 1,
+                "model": [model_node_id, 0],
+                "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0],
+            },
+        },
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
+        "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": prefix, "images": ["8", 0]}},
+    }
+
+
+def generation_workflow(workflow: dict, prompt: str, width: int, height: int) -> dict:
+    width, height = generation_size(width, height)
+    workflow = copy.deepcopy(workflow)
+    workflow["4"]["inputs"]["text"] = prompt
+    workflow["6"]["inputs"].update(width=width, height=height)
+    workflow["7"]["inputs"]["seed"] = secrets.randbits(63)
+    return workflow
