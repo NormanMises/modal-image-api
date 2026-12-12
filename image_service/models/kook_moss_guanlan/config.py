@@ -19,7 +19,6 @@ LORA_URL = (
     "https://modelscope.cn/api/v1/models/KookYan/Kook_Moss_SFT_guanlan/repo"
     f"?Revision={LORA_REVISION}&FilePath=KOOK-MOSS-SFT-%E8%A7%82%E6%BE%9C.safetensors"
 )
-MOSS_NEGATIVE_PROMPT = "worst quality, bad anatomy, watermark, jpeg artifact"
 LORA_STRENGTH = 1.0
 CFG = 3.0
 ENABLE_SLG = True

@@ -16,7 +16,6 @@ MODEL_FILES = (
     "text_encoders/qwen3.5_9b_bf16.safetensors",
     "vae/flux2-vae_small.safetensors",
 )
-MOSS_NEGATIVE_PROMPT = "worst quality, bad anatomy, watermark, jpeg artifact"
 CFG = 3.0
 ENABLE_SLG = True
 ENABLE_PROMPT_ENHANCER = False

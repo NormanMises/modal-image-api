@@ -1,4 +1,4 @@
-LONG_EDGE = 1536
+from .moss_config import LONG_EDGE
 
 
 def generation_size(width: int, height: int) -> tuple[int, int]:

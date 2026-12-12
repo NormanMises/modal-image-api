@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import secrets
 
+from ..moss_config import MOSS_NEGATIVE_PROMPT
 from ..moss_size import generation_size
 from .config import (
     CFG,
@@ -12,7 +13,6 @@ from .config import (
     ENABLE_PROMPT_ENHANCER,
     ENABLE_SLG,
     MODEL_FILES,
-    MOSS_NEGATIVE_PROMPT,
 )
 
 

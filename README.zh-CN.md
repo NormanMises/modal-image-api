@@ -174,7 +174,7 @@ ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_
 | 采样器 / 调度器 | `er_sde` / `simple` |
 | 跳层引导 | 开启，第 `22` 层，范围 `0` 至 `0.5` |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
-| 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
+| 负面提示词 | [MOSS 共用完整负面提示词](image_service/models/moss_config.py) |
 | 种子 | 每次请求随机生成 |
 | 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 
@@ -199,7 +199,7 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 | 采样器 / 调度器 | `er_sde` / `simple` |
 | 跳层引导 | 开启，第 `22` 层，范围 `0` 至 `0.5` |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
-| 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
+| 负面提示词 | [MOSS 共用完整负面提示词](image_service/models/moss_config.py) |
 | 种子 | 每次请求随机生成 |
 | 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 

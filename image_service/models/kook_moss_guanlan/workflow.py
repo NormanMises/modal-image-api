@@ -4,8 +4,9 @@ import copy
 from pathlib import Path
 import secrets
 
+from ..moss_config import MOSS_NEGATIVE_PROMPT
 from ..moss_size import generation_size
-from .config import CFG, ENABLE_SLG, LORA_STRENGTH, MODEL_FILES, MOSS_NEGATIVE_PROMPT
+from .config import CFG, ENABLE_SLG, LORA_STRENGTH, MODEL_FILES
 
 
 def load_workflow() -> dict:

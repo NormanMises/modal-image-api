@@ -172,7 +172,7 @@ Guanlan uses a hand-written API graph based on the native nodes in the official 
 | Sampler / scheduler | `er_sde` / `simple` |
 | Skip-layer guidance | Enabled, layer `22`, range `0` to `0.5` |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
-| Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
+| Negative prompt | [Shared MOSS negative prompt](image_service/models/moss_config.py) |
 | Seed | Random for each request |
 | Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
@@ -197,7 +197,7 @@ WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). 
 | Sampler / scheduler | `er_sde` / `simple` |
 | Skip-layer guidance | Enabled, layer `22`, range `0` to `0.5` |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
-| Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
+| Negative prompt | [Shared MOSS negative prompt](image_service/models/moss_config.py) |
 | Seed | Random for each request |
 | Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
