@@ -210,9 +210,9 @@ Unlike the official checkpoint, WhiteMoss stores Q, K, and V projections as sepa
 
 MiniMax uses an INT8 diffusion model, an INT8 Qwen3-VL 32B text encoder, and an FP16 VAE. Each request uses a random seed and runs 6 Euler steps with the `simple` scheduler and CFG `1.0`.
 
-Prompt enhancement is off. ComfyUI still needs the Qwen3.5-9B weights to validate the workflow. [Weights and template](image_service/models/minimax_h3_image/config.py) · [Workflow](image_service/models/minimax_h3_image/workflow.py)
+Both H3 workflows pass the raw prompt directly to the conditioning node and skip the Qwen3.5-9B enhancer download. [Weights](image_service/models/minimax_h3_image/config.py) · [Workflow](image_service/models/minimax_h3_image/workflow.py)
 
-`kook-h3-chenxing` uses INT8 on L40S and omits the prompt enhancement branch and its Qwen3.5-9B weights. It adds the Chenxing LoRA at strength `0.8`, loaded directly from ModelScope and SHA256 verified. Its supplied workflow uses 6 LCM steps, `sgm_uniform`, and CFG `1.0`; the custom JPEG output node is replaced with native `SaveImage`. See [config.py](image_service/models/kook_h3_chenxing/config.py).
+`kook-h3-chenxing` uses INT8 on L40S. It adds the Chenxing LoRA at strength `0.8`, loaded directly from ModelScope and SHA256 verified. Its supplied workflow uses 6 LCM steps, `sgm_uniform`, and CFG `1.0`; the custom JPEG output node is replaced with native `SaveImage`. See [config.py](image_service/models/kook_h3_chenxing/config.py).
 
 </details>
 

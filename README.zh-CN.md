@@ -212,9 +212,9 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 
 MiniMax 使用 INT8 扩散模型、INT8 Qwen3-VL 32B 文本编码器和 FP16 VAE。每次请求使用随机种子，以 Euler 采样 6 步，调度器为 `simple`，CFG 为 `1.0`。
 
-提示词增强默认关闭。ComfyUI 校验工作流时仍需要 Qwen3.5-9B 权重。[权重和模板版本](image_service/models/minimax_h3_image/config.py) · [工作流实现](image_service/models/minimax_h3_image/workflow.py)
+两个 H3 工作流都将原始提示词直接传给条件编码节点，无需下载 Qwen3.5-9B 增强模型。[权重版本](image_service/models/minimax_h3_image/config.py) · [工作流实现](image_service/models/minimax_h3_image/workflow.py)
 
-`kook-h3-chenxing` 在 L40S 上使用 INT8 扩散模型，工作流省略提示词增强分支及其 Qwen3.5-9B 权重。使用尘星 LoRA，强度 `0.8`，容器启动时从 ModelScope 直接下载并校验 SHA256。按提供的工作流使用 6 步 LCM、`sgm_uniform` 调度器和 CFG `1.0`；自研 JPEG 输出节点替换为原生 `SaveImage`。见 [config.py](image_service/models/kook_h3_chenxing/config.py)。
+`kook-h3-chenxing` 在 L40S 上使用 INT8 扩散模型，加载尘星 LoRA，强度 `0.8`，容器启动时从 ModelScope 直接下载并校验 SHA256。按提供的工作流使用 6 步 LCM、`sgm_uniform` 调度器和 CFG `1.0`；自研 JPEG 输出节点替换为原生 `SaveImage`。见 [config.py](image_service/models/kook_h3_chenxing/config.py)。
 
 </details>
 

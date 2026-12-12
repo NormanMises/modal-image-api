@@ -5,7 +5,6 @@ from urllib.request import Request
 
 from image_service.models.kook_h3_chenxing.config import LORA_FILENAME, LORA_URL, MODEL_FILES
 from image_service.models.kook_h3_chenxing.workflow import load_workflow
-from image_service.models.minimax_h3_image.config import PROMPT_ENHANCER_FILE
 
 
 class ChenxingDownloadTest(unittest.TestCase):
@@ -29,4 +28,4 @@ class ChenxingDownloadTest(unittest.TestCase):
             if key in {"unet_name", "clip_name", "vae_name"}
         }
         self.assertEqual({Path(path).name for path in MODEL_FILES}, names)
-        self.assertNotIn(PROMPT_ENHANCER_FILE, MODEL_FILES)
+        self.assertEqual(len(MODEL_FILES), 3)
