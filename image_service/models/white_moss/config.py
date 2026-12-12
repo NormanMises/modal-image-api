@@ -17,6 +17,7 @@ MODEL_FILES = (
     "vae/flux2-vae_small.safetensors",
 )
 MOSS_NEGATIVE_PROMPT = "worst quality, bad anatomy, watermark, jpeg artifact"
+LONG_EDGE = 1536
 CFG = 3.0
 ENABLE_SLG = True
 ENABLE_PROMPT_ENHANCER = False

@@ -15,7 +15,7 @@ Each model has its own GPU container and inference dependencies. All models shar
 | `kook-h3-chenxing` | [KOOK Chenxing](https://www.modelscope.cn/models/KookYan/KOOK-Minimax-H3-image-chenxing) | ComfyUI, MiniMax H3-Image + Chenxing LoRA |
 | `white-moss` | [WHITE MOSS E140 EMA](https://krea2.whitebay.click/white-moss-sft.html) | ComfyUI, MOSS-Image full-backbone SFT (no LoRA) |
 
-All five models use L40S GPUs and receive the requested width and height directly.
+All five models use L40S GPUs. WhiteMoss uses the requested aspect ratio with a fixed 1536 px long edge. The other models receive the requested dimensions directly.
 
 ## Deploy
 
@@ -199,7 +199,7 @@ WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). 
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | Seed | Random for each request |
-| Generation dimensions | Use multiples of 16, at least 16×16. The latent node rounds down to multiples of 16. |
+| Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
 Unlike the official checkpoint, WhiteMoss stores Q, K, and V projections as separate tensors; ComfyUI detects this layout through its `fused_qkv` check. Workflow wiring is in [workflow.py](image_service/models/white_moss/workflow.py).
 
@@ -289,7 +289,7 @@ modal app logs images-api
 
 Structured entries have `event: "image_timing"`, a `stage`, and elapsed `seconds`. Generation entries share a `request_id` across the API and GPU container. Startup entries have no request ID.
 
-Logs measure backend loading, cache commit, worker generation, the API's remote call, and response serialization. MOSS also records weight preparation, ComfyUI startup, workflow preparation and queueing, execution, image reading and encoding, and cleanup. Workflow preparation logs contain the requested dimensions.
+Logs measure backend loading, cache commit, worker generation, the API's remote call, and response serialization. MOSS also records weight preparation, ComfyUI startup, workflow preparation and queueing, execution, image reading and encoding, and cleanup. Workflow preparation logs contain the dimensions passed to ComfyUI.
 The API timer stops before the client receives the response. Some stages include others, so their durations overlap.
 
 Store `API_KEY` in the `image-api-auth` Modal Secret. Keep credentials out of Git and rotate exposed keys. CORS currently allows all origins; browser clients should call through a server that holds the key.

@@ -15,7 +15,7 @@
 | `kook-h3-chenxing` | [KOOK 尘星](https://www.modelscope.cn/models/KookYan/KOOK-Minimax-H3-image-chenxing) | ComfyUI，MiniMax H3-Image + 尘星 LoRA |
 | `white-moss` | [WHITE MOSS E140 EMA](https://krea2.whitebay.click/white-moss-sft.html) | ComfyUI，MOSS-Image 全参数 SFT，无 LoRA |
 
-五个模型都使用 L40S，并将请求的宽高直接传入推理流程。
+五个模型都使用 L40S。WhiteMoss 按请求比例生成，长边固定为 1536 像素，其他模型直接使用请求宽高。
 
 ## 部署
 
@@ -201,7 +201,7 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | 种子 | 每次请求随机生成 |
-| 生成尺寸 | 建议宽高均为 16 的倍数。潜空间按宽高分别除以 16 向下取整，最小输入为 16×16。 |
+| 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 
 与官方底模不同，WhiteMoss 将 Q、K、V 投影分开存储，ComfyUI 通过 `fused_qkv` 检测自动适配。节点接线见 [workflow.py](image_service/models/white_moss/workflow.py)。
 
@@ -290,7 +290,7 @@ modal app logs images-api
 
 分阶段日志包含 `event: "image_timing"`、阶段名 `stage` 和耗时 `seconds`。生成日志通过 `request_id` 关联 API 与 GPU 容器，容器启动日志没有请求 ID。
 
-日志记录后端加载、缓存提交、容器内生成、API 远程调用和响应序列化的耗时。MOSS 还记录权重准备、ComfyUI 启动、工作流准备与排队、执行、图片读取编码和清理耗时。工作流准备日志包含请求的宽高。
+日志记录后端加载、缓存提交、容器内生成、API 远程调用和响应序列化的耗时。MOSS 还记录权重准备、ComfyUI 启动、工作流准备与排队、执行、图片读取编码和清理耗时。工作流准备日志记录实际传给 ComfyUI 的宽高。
 API 计时在响应传给客户端前结束。部分阶段的耗时已包含在其他阶段内，直接相加会重复计算。
 
 将 `API_KEY` 保存在 `image-api-auth` Modal Secret 中，不要将凭据提交到 Git，泄露后及时轮换。当前 CORS 允许所有来源，浏览器客户端应通过持有密钥的服务端调用。
