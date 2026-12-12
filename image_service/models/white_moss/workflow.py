@@ -5,12 +5,12 @@ import json
 from pathlib import Path
 import secrets
 
+from ..moss_size import generation_size
 from .config import (
     CFG,
     DIFFUSION_FILE,
     ENABLE_PROMPT_ENHANCER,
     ENABLE_SLG,
-    LONG_EDGE,
     MODEL_FILES,
     MOSS_NEGATIVE_PROMPT,
 )
@@ -29,15 +29,6 @@ def load_workflow() -> dict:
     workflow["18:16"]["inputs"]["switch"] = ENABLE_PROMPT_ENHANCER
     workflow["18:24"]["inputs"]["switch"] = ENABLE_SLG
     return workflow
-
-
-def generation_size(width: int, height: int) -> tuple[int, int]:
-    long_side = max(width, height)
-    short_side = min(width, height)
-    # EmptyFlux2LatentImage uses one latent cell per 16 pixels.
-    cells = (short_side * (LONG_EDGE // 16) + long_side // 2) // long_side
-    short_edge = max(1, cells) * 16
-    return (LONG_EDGE, short_edge) if width >= height else (short_edge, LONG_EDGE)
 
 
 def generation_workflow(workflow: dict, prompt: str, width: int, height: int) -> dict:

@@ -15,7 +15,7 @@
 | `kook-h3-chenxing` | [KOOK 尘星](https://www.modelscope.cn/models/KookYan/KOOK-Minimax-H3-image-chenxing) | ComfyUI，MiniMax H3-Image + 尘星 LoRA |
 | `white-moss` | [WHITE MOSS E140 EMA](https://krea2.whitebay.click/white-moss-sft.html) | ComfyUI，MOSS-Image 全参数 SFT，无 LoRA |
 
-五个模型都使用 L40S。WhiteMoss 按请求比例生成，长边固定为 1536 像素，其他模型直接使用请求宽高。
+五个模型都使用 L40S。WhiteMoss 和观澜按请求比例生成，长边固定为 1536 像素，其他模型直接使用请求宽高。
 
 ## 部署
 
@@ -176,7 +176,7 @@ ComfyUI 和模型文件的固定版本见 [config.py](image_service/models/kook_
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |
 | 负面提示词 | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | 种子 | 每次请求随机生成 |
-| 生成尺寸 | 建议宽高均为 16 的倍数。潜空间按宽高分别除以 16 向下取整，最小输入为 16×16。 |
+| 生成尺寸 | 长边固定为 1536 像素，短边按比例缩放后取最近的 16 倍数，最小为 16。方图生成 1536×1536。 |
 
 文件名中的 BF16 指权重格式。运行精度由 ComfyUI 默认策略决定，文本编码器当前以 FP16 运行。
 节点接线见 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py)。采样器直接使用配置好的 LoRA 和 SLG 分支。

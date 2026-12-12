@@ -37,7 +37,7 @@
 - 客户端使用 `Authorization: Bearer <API_KEY>`；密钥放在 Modal Secret `image-api-auth`。
 - `model` 必填，取值来自 catalog 注册的模型，具体列表由 `/v1/models` 返回。
 - `prompt` 必填；`size` 默认 `1024x1024`，宽高为正整数。
-- 观澜将请求的宽高直接传给原生工作流。
+- 观澜和 WhiteMoss 共用尺寸计算逻辑，长边固定为 1536 像素，短边按比例缩放并对齐到最近的 16 倍数，最小为 16。
 - `n` 默认为 1，接受 1～10 的整数。逐张生成，一次返回全部 Base64 PNG。
 - OpenAI 标准错误格式；400 `invalid_request_error`，401 `authentication_error`，500 `server_error`。
 

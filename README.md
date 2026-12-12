@@ -15,7 +15,7 @@ Each model has its own GPU container and inference dependencies. All models shar
 | `kook-h3-chenxing` | [KOOK Chenxing](https://www.modelscope.cn/models/KookYan/KOOK-Minimax-H3-image-chenxing) | ComfyUI, MiniMax H3-Image + Chenxing LoRA |
 | `white-moss` | [WHITE MOSS E140 EMA](https://krea2.whitebay.click/white-moss-sft.html) | ComfyUI, MOSS-Image full-backbone SFT (no LoRA) |
 
-All five models use L40S GPUs. WhiteMoss uses the requested aspect ratio with a fixed 1536 px long edge. The other models receive the requested dimensions directly.
+All five models use L40S GPUs. WhiteMoss and Guanlan use the requested aspect ratio with a fixed 1536 px long edge. The other models receive the requested dimensions directly.
 
 ## Deploy
 
@@ -174,7 +174,7 @@ Guanlan uses a hand-written API graph based on the native nodes in the official 
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
 | Negative prompt | `worst quality, bad anatomy, watermark, jpeg artifact` |
 | Seed | Random for each request |
-| Generation dimensions | Use multiples of 16, at least 16×16. The latent node rounds down to multiples of 16. |
+| Generation dimensions | Long edge 1536 px. Scale the short edge proportionally and round to the nearest multiple of 16 (minimum 16). Square requests produce 1536×1536. |
 
 BF16 in the filenames describes the weights. ComfyUI chooses runtime precision through its default policy; the text encoder currently runs in FP16.
 [workflow.py](image_service/models/kook_moss_guanlan/workflow.py) fixes the sampling settings and connects LoRA and SLG.

@@ -1,9 +1,10 @@
 import unittest
 
-from image_service.models.white_moss.workflow import generation_size
+from image_service.models.kook_moss_guanlan import workflow as guanlan
+from image_service.models.moss_size import generation_size
 
 
-class WhiteMossSizeTest(unittest.TestCase):
+class MossSizeTest(unittest.TestCase):
     def test_long_edge_and_aspect_ratio(self):
         for requested, expected in [
             ((2304, 3456), (1024, 1536)),
@@ -17,3 +18,7 @@ class WhiteMossSizeTest(unittest.TestCase):
         ]:
             with self.subTest(requested=requested):
                 self.assertEqual(generation_size(*requested), expected)
+
+    def test_guanlan_latent_size(self):
+        graph = guanlan.generation_workflow(guanlan.load_workflow(), "test", 2160, 3840)
+        self.assertEqual(graph["6"]["inputs"], {"width": 864, "height": 1536, "batch_size": 1})

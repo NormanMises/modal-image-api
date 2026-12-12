@@ -4,6 +4,7 @@ import copy
 from pathlib import Path
 import secrets
 
+from ..moss_size import generation_size
 from .config import CFG, ENABLE_SLG, LORA_STRENGTH, MODEL_FILES, MOSS_NEGATIVE_PROMPT
 
 
@@ -37,6 +38,7 @@ def load_workflow() -> dict:
 
 
 def generation_workflow(workflow: dict, prompt: str, width: int, height: int) -> dict:
+    width, height = generation_size(width, height)
     workflow = copy.deepcopy(workflow)
     workflow["4"]["inputs"]["text"] = prompt
     workflow["6"]["inputs"].update(width=width, height=height)
