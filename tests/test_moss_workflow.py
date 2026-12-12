@@ -14,7 +14,7 @@ class MossWorkflowTest(unittest.TestCase):
                 self.assertEqual(nodes["CLIPLoader"]["clip_name"], "qwen3.5_9b_int8_convrot.safetensors")
                 self.assertEqual(nodes["VAELoader"]["vae_name"], "flux2-vae.safetensors")
                 sampler = nodes["KSampler"]
-                self.assertEqual((sampler["steps"], sampler["cfg"]), (25, 3.0))
+                self.assertEqual((sampler["steps"], sampler["cfg"]), (25, 3.5 if module is white else 3.0))
                 self.assertEqual(graph[sampler["model"][0]]["class_type"], source)
                 self.assertEqual(graph[sampler["positive"][0]]["inputs"]["text"], "test")
                 self.assertEqual(len(graph[sampler["negative"][0]]["inputs"]["text"]), 427)

@@ -15,4 +15,4 @@ MODEL_FILES = (
     TEXT_ENCODER,
     VAE_FILE,
 )
-CFG = 3.0
+CFG = 3.5

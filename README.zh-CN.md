@@ -194,7 +194,7 @@ WhiteMoss 是 MOSS-Image 的全参数 SFT 模型（140 轮，EMA 0.999 权重）
 | VAE | `flux2-vae.safetensors` |
 | LoRA | 无；模型为合并后的全参数微调 |
 | 采样步数 | `25` |
-| CFG | `3.0` |
+| CFG | `3.5` |
 | 采样器 / 调度器 | `er_sde` / `simple` |
 | 跳层引导 | 关闭 |
 | 提示词增强 | 关闭，原始提示词直接进入文本编码 |

@@ -192,7 +192,7 @@ WhiteMoss is a full-backbone SFT of MOSS-Image (140 epochs, EMA 0.999 weights). 
 | VAE | `flux2-vae.safetensors` |
 | LoRA | None; the model is a merged full fine-tune |
 | Steps | `25` |
-| CFG | `3.0` |
+| CFG | `3.5` |
 | Sampler / scheduler | `er_sde` / `simple` |
 | Skip-layer guidance | Disabled |
 | Prompt enhancement | Disabled. The original prompt goes to text encoding. |
