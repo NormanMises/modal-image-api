@@ -18,7 +18,7 @@ api_image = with_source(
 
 @app.server(
     name="images_http", image=api_image, secrets=[modal.Secret.from_name(API_SECRET_NAME)],
-    min_containers=0, unauthenticated=True, scaledown_window=600, exit_grace_period=300,
+    min_containers=0, unauthenticated=True,
 )
 class ImagesServer:
     @modal.enter()
