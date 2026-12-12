@@ -271,7 +271,7 @@ The GPU containers mount the `image-model-cache` Volume at `/cache`. Each model 
 
 The models share one CPU server with no configured per-container request limit. The server returns all requested images together. Check image_complete for per-image progress and api_handler for completed and n.
 
-The HTTP server uses Modal defaults for the scale-down window and exit grace period. The client example allows 1200 seconds for cold starts, queueing and generation, and disables automatic retries to avoid duplicate jobs. Retry cold-start 503 responses with backoff.
+The HTTP server uses the default scale-down window and a 300-second exit grace period. The client example allows 1200 seconds for cold starts, queueing and generation, and disables automatic retries to avoid duplicate jobs. Retry cold-start 503 responses with backoff.
 
 Each model runs at most one GPU container. Requests for that model queue while it generates an image. Other models can generate at the same time.
 

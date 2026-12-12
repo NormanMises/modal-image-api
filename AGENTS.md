@@ -29,7 +29,7 @@
 - 每次修改代码后，完成本地验证，提交并推送到 Git 远端，再部署到 Modal 并验证线上结果。
 - 保持 App `images-api`、HTTP Server `images_http` 稳定。模型目录、变量和容器类以模型 ID 为准，分别使用 snake_case 和 PascalCase。
 - 每个模型设置 `max_containers=1`，每个 GPU 容器一次处理一个生成请求。同一模型的请求排队，不同模型可并行。
-- 共享 HTTP Server 使用 Modal 默认缩容窗口和退出宽限期。模型容器运行参数使用 Modal 和依赖库默认值，不额外覆盖 memory、timeout、scaledown_window、分词并行或下载性能参数。仅配置模型镜像、GPU、容器数量上限、缓存挂载及必要的 HF_HOME。
+- 共享 HTTP Server 使用 Modal 默认缩容窗口，退出宽限期为 300 秒。模型容器运行参数使用 Modal 和依赖库默认值，不额外覆盖 memory、timeout、scaledown_window、分词并行或下载性能参数。仅配置模型镜像、GPU、容器数量上限、缓存挂载及必要的 HF_HOME。
 
 ## API 与 Secret
 

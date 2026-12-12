@@ -3,8 +3,11 @@
 Deploy with: modal deploy images_app.py
 """
 
+from time import perf_counter
+
 import modal
 
+from image_service.timing import log_timing
 from image_service.catalog import MODEL_DEPLOYMENTS
 from image_service.config import API_SECRET_NAME, APP_NAME
 from image_service.deployment import register_models, with_source
@@ -18,7 +21,7 @@ api_image = with_source(
 
 @app.server(
     name="images_http", image=api_image, secrets=[modal.Secret.from_name(API_SECRET_NAME)],
-    min_containers=0, unauthenticated=True,
+    min_containers=0, unauthenticated=True, exit_grace_period=300,
 )
 class ImagesServer:
     @modal.enter()
@@ -36,5 +39,8 @@ class ImagesServer:
 
     @modal.exit()
     def stop(self):
+        started = perf_counter()
+        log_timing("server_exit_start", started)
         self.server.should_exit = True
         self.thread.join()
+        log_timing("server_exit_complete", started)

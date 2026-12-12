@@ -9,12 +9,12 @@
 import hmac
 import os
 import time
-import uuid
 
 from fastapi import FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .http_timing import HttpTiming
 from .registry import ModelRegistry
 from .timing import log_timing, request_id
 
@@ -101,6 +101,8 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
         allow_headers=["*"],
     )
 
+    web_app.add_middleware(HttpTiming)
+
     @web_app.exception_handler(OpenAIError)
     async def _handle_openai_error(request: Request, exc: OpenAIError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content=exc.body)
@@ -151,7 +153,6 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
         if type(n) is not int or not 1 <= n <= 10:
             raise invalid_request("n must be an integer between 1 and 10.", param="n")
 
-        token = request_id.set(uuid.uuid4().hex)
         started = time.perf_counter()
         fields = {"model": model_id, "width": width, "height": height, "n": n}
         completed = 0
@@ -174,6 +175,5 @@ def create_images_app(registry: ModelRegistry) -> FastAPI:
             raise server_error("Image generation failed.") from exc
         finally:
             log_timing("api_handler", started, completed=completed, **fields)
-            request_id.reset(token)
 
     return web_app
